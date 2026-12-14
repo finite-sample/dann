@@ -2,43 +2,74 @@
 % Please edit documentation in R/dannsubauto.R
 \name{dannsubauto}
 \alias{dannsubauto}
-\title{dannsubauto}
+\alias{fit_dannsubauto}
+\alias{predict.dannsubauto_fit}
+\title{Select a discriminant subspace and classify new observations}
 \usage{
 dannsubauto(
   x,
-  testx = matrix(double(p), nrow = 1),
+  testx = matrix(double(ncol(x)), nrow = 1),
   y,
   k = 5,
-  kmetric = max(0.2 * n, 50),
+  kmetric = NULL,
   epsilon = 1,
   plus = 1,
   trace = FALSE,
   ...
 )
+
+fit_dannsubauto(
+  x,
+  y,
+  k = 5,
+  kmetric = NULL,
+  epsilon = 1,
+  plus = 1,
+  trace = FALSE
+)
+
+\method{predict}{dannsubauto_fit}(object, newdata, ...)
 }
 \arguments{
-\item{x}{mat}
+\item{x}{Numeric training matrix with nonconstant columns.}
 
-\item{testx}{test mat}
+\item{testx, newdata}{Numeric matrix in training column order. When both
+matrices have column names, names and order must agree.}
 
-\item{y}{labels}
+\item{y}{Integer class labels, one per training row.}
 
-\item{k}{k}
+\item{k}{Number of neighbors for classification.}
 
-\item{kmetric}{kmet}
+\item{kmetric}{Neighborhood size for estimating the metric.}
 
-\item{epsilon}{epsilon}
+\item{epsilon}{Nonnegative regularization values.}
 
-\item{plus}{1}
+\item{plus}{Extra dimensions retained between selection passes.}
 
-\item{trace}{Boolean}
+\item{trace}{Print the selection path.}
 
-\item{...}{Additional arguments passed to underlying functions}
+\item{...}{Reserved for additional arguments.}
+
+\item{object}{A fitted model from fit_dannsubauto().}
 }
 \value{
-A list with items including Name of the Application, No. of pages remaining (given the money),
-No. of fields remaining (given the money), and when the application credits expire.
+fit_dannsubauto() returns a dannsubauto_fit containing input
+  standard deviations (no centering at prediction), the projection,
+  projected training data, labels, settings, selected dimension and
+  mistake counts by dimension (rows) and epsilon (columns) for each pass.
+  summary() omits training records. predict() and dannsubauto() return
+  a matrix of predicted labels with a column per epsilon.
 }
 \description{
-dannsubauto
+Selection counts leave-one-out classification mistakes after estimating
+each projection on the full training sample. These are tuning scores,
+not independent estimates of prediction error. The first epsilon sets the
+projection. The minimum over dimensions and epsilon selects the dimension
+(first minimum in column order). Prediction uses every supplied epsilon.
+}
+\examples{
+x <- as.matrix(iris[, 1:4])
+fit <- fit_dannsubauto(x, as.integer(iris$Species), kmetric = 30)
+summary(fit)
+predict(fit, x[c(1, 51, 101), ])
 }

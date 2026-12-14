@@ -85,3 +85,25 @@ dannsub <- function(x, y, km = max(50, 0.2 * n), k = 5, epsilon = 1, fullw = FAL
   class(eb) <- "dannsub"
   eb
 }
+
+#' @export
+summary.dannsub <- function(object, ...) {
+  structure(list(values = object$values, errors = object$errors),
+            class = "summary.dannsub")
+}
+
+#' @export
+print.dannsub <- function(x, ...) {
+  cat("DANN subspace with", length(x$values), "eigenvalues and",
+      nrow(x$errors), "candidate dimensions\n")
+  invisible(x)
+}
+
+#' @export
+print.summary.dannsub <- function(x, ...) {
+  cat("Eigenvalues\n")
+  print(x$values)
+  cat("Mistakes by dimension and epsilon\n")
+  print(x$errors)
+  invisible(x)
+}
