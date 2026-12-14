@@ -27,3 +27,12 @@ test_that("selection is inspectable and prediction reuses the fitted projection"
   expect_s3_class(summary(sub), "summary.dannsub")
   expect_equal(summary(sub)$errors, sub$errors)
 })
+
+test_that("nearby regularization settings remain distinguishable", {
+  x <- as.matrix(iris[, 1:4])
+  eps <- c(0.111, 0.112)
+  fit <- fit_dannsubauto(x, as.integer(iris$Species), kmetric = 30, epsilon = eps)
+  for (pass in summary(fit)$errors) {
+    expect_equal(as.numeric(colnames(pass)), eps)
+  }
+})

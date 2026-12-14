@@ -38,7 +38,7 @@ dannsub <- function(x, y, km = max(50, 0.2 * n), k = 5, epsilon = 1, fullw = FAL
   n <- np[1]
   
   errors <- matrix(0, length(dims), length(epsilon))
-  dimnames(errors) <- list(format(round(dims, 0)), format(round(epsilon, 1)))
+  dimnames(errors) <- list(format(round(dims, 0)), as.character(epsilon))
   
   between <- .Fortran("dannsub", as.integer(np[1]), as.integer(np[2]), x, y, as.integer(nclass), double(np[2]), as.integer(km), as.integer(iter.sub), fullw, scalar, epsilon = as.double(epsilon[1]), which = integer(n), dist = double(n), covw = matrix(double(p^2), p, p), covmin = as.double(1e-04), means = matrix(double(nclass * p), nclass, p), weight = double(n), between = matrix(double(p^2), p, p), double(n + 2 * p^2 + 3 * p), PACKAGE = "dann")$between
   
