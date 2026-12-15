@@ -1,6 +1,6 @@
 Package: dann
 Title: Discriminant Adaptive Nearest Neighbor Classification
-Version: 1.0.3
+Version: 1.0.3.9000
 Authors@R: c(person("Trevor", "Hastie", role = "aut"), person("Gaurav", "Sood", email = "gsood07@gmail.com", role = c("ctb", "cre")))
 Description: Implements Discriminant Adaptive Nearest Neighbor classification
     using Trevor Hastie's original Fortran implementation. DANN adapts the

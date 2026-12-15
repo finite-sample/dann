@@ -21,5 +21,12 @@ nnsubmeans <- function(
     offset <- directions$vectors[, 1] * sqrt(max(0, directions$values[1])) / 2
     endpoints[i, ] <- c(x[i, ] + offset, x[i, ] - offset)
   }
+  rownames(endpoints) <- rownames(x)
+  if (!is.null(colnames(x))) {
+    colnames(endpoints) <- c(
+      paste0("plus_", colnames(x)),
+      paste0("minus_", colnames(x))
+    )
+  }
   endpoints
 }

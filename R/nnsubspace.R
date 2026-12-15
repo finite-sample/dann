@@ -35,6 +35,9 @@ nnsubspace <- function(
   for (i in seq_len(nrow(x))) {
     between <- between + local_between(i)
   }
+  if (!is.null(colnames(x))) {
+    dimnames(between) <- list(colnames(x), colnames(x))
+  }
   between / nrow(x)
 }
 

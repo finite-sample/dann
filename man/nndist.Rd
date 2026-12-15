@@ -46,7 +46,7 @@ rows, rounded down. Excludes the query row when cv is positive.}
 
 \item{fullw}{Use a full within-class covariance matrix.}
 
-\item{scalar}{Use a common variance for all predictors.}
+\item{scalar}{Use a common variance for all predictors. Requires fullw = FALSE.}
 
 \item{iter}{Maximum number of metric iterations.}
 

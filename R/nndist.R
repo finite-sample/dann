@@ -12,8 +12,7 @@ distance_inputs <- function(x, y, x0, cv, epsilon, fullw, scalar, iter) {
     stop("cv must be zero or a training row index")
   }
   assertNumber(epsilon, lower = 0, finite = TRUE)
-  assertFlag(fullw)
-  assertFlag(scalar)
+  check_covariance(fullw, scalar)
   assertCount(iter, positive = TRUE)
   if (cv > 0 && !is.null(x0)) {
     stop("Specify either x0 or a positive cv")
@@ -48,7 +47,7 @@ distance_inputs <- function(x, y, x0, cv, epsilon, fullw, scalar, iter) {
 #' @param rate Fraction of neighbors retained per pass, in (0, 1].
 #' @param epsilon Nonnegative regularization value.
 #' @param fullw Use a full within-class covariance matrix.
-#' @param scalar Use a common variance for all predictors.
+#' @param scalar Use a common variance for all predictors. Requires fullw = FALSE.
 #' @param iter Maximum number of metric iterations.
 #' @param cv Zero for an external query or a one-based training row index.
 #'   Omit x0 when using a training row.

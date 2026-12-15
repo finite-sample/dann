@@ -115,3 +115,17 @@ test_that("full covariance reaches local subspace estimation", {
   expect_equal(actual, Reduce("+", reference) / nrow(x))
   expect_false(isTRUE(all.equal(actual, nnsubspace(x, y, k = 20, iter = 2))))
 })
+
+test_that("covariance conflicts and ambiguous leave-out requests are explicit", {
+  x <- iris[, 1:4]
+  y <- as.integer(iris$Species)
+  for (distance in list(dann, nndist, nndist2)) {
+    expect_error(distance(x, y = y, fullw = TRUE, scalar = TRUE), "cannot both")
+  }
+  for (estimate in list(nnsubmeans, nnsubspace)) {
+    expect_error(estimate(x, y, cv = 1), "cv")
+    expect_error(estimate(x, iris$Species), "y")
+  }
+  expect_equal(colnames(nnsubspace(x, y)), names(x))
+  expect_equal(colnames(nnsubmeans(x, y))[1:4], paste0("plus_", names(x)))
+})
