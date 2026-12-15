@@ -1,108 +1,183 @@
-#' dann
-#'
-#' Run Discriminant Adaptive Nearest Neighbors
-#'
-#' @param x     covariates matrix
-#' @param testx test covariate matrix
-#' @param y  labels
-#' @param k  number of clusters
-#' @param kmetric metric
-#' @param epsilon epsilon
-#' @param fullw  Boolean
-#' @param scalar Boolean
-#' @param iter   maximum number of iterations
-#' @param covmin cov
-#' @param cv boolean reflecting whether to cross-validate or not
-#'
-#'
-#' @return Predicted class labels
-#'
-#' @export
-#'
-#' @examples \dontrun{
-#' dann(x <- matrix(rnorm(120,1,.2)), testx <- glass.test$x, y <- matrix(rnorm(120,1,.5)),
-#' epsilon = 1, fullw = FALSE, iter = 100,  covmin = 1e-04, cv = FALSE)
-#' }
+epsilon_labels <- function(epsilon) {
+  labels <- as.character(epsilon)
+  if (length(unique(labels)) < length(unique(epsilon))) {
+    labels <- sprintf("%.17g", epsilon)
+  }
+  labels
+}
 
-dann <- function(x, testx = NULL, y, k = 5,
-                 kmetric = NULL, epsilon = 1, fullw = FALSE, scalar = FALSE, iter = 1,
-                 covmin = 1e-04, cv = FALSE) {
-
+training_matrix <- function(x) {
   x <- as.matrix(x)
-  assertMatrix(x, mode = "numeric", any.missing = FALSE, min.rows = 2)
+  assertMatrix(
+    x,
+    mode = "numeric",
+    any.missing = FALSE,
+    min.rows = 2,
+    min.cols = 1
+  )
+  x
+}
+
+query_matrix <- function(x, p, predictor_names) {
+  x <- as.matrix(x)
+  assertMatrix(
+    x,
+    mode = "numeric",
+    any.missing = FALSE,
+    min.rows = 1,
+    ncols = p
+  )
+  if (
+    !is.null(predictor_names) &&
+      !is.null(colnames(x)) &&
+      !identical(predictor_names, colnames(x))
+  ) {
+    stop("Predictor names and order must match training data")
+  }
+  x
+}
+
+metric_size <- function(kmetric, n, leave_one_out = FALSE) {
+  available <- n - as.integer(leave_one_out)
+  if (is.null(kmetric)) {
+    return(min(available, max(50L, round(0.2 * n))))
+  }
+  assertCount(kmetric, positive = TRUE)
+  if (kmetric > available) {
+    stop("kmetric cannot exceed number of available observations")
+  }
+  as.integer(kmetric)
+}
+
+#' Classify observations using discriminant adaptive nearest neighbors
+#'
+#' This R interface calls Trevor Hastie's original Fortran implementation.
+#'
+#' @param x Numeric training matrix or data frame.
+#' @param testx Numeric matrix or data frame in training column order.
+#'   Named columns must match. Defaults to one zero row.
+#' @param y Integer class labels, one per training row.
+#' @param k Number of neighbors for classification.
+#' @param kmetric Neighborhood for metric estimation. Defaults to the larger of
+#'   50 and 20 percent of the rows (rounded), capped at the available rows
+#'   (one fewer than the training size for leave-one-out classification).
+#' @param epsilon Nonnegative regularization values.
+#' @param fullw Use a full within-class covariance matrix.
+#' @param scalar Use a scalar within-class covariance.
+#' @param iter Number of metric iterations per classification.
+#' @param covmin Lower bound for local variances.
+#' @param cv If TRUE, classify each training row with that row left out.
+#' @return A matrix of predicted labels in the original coding, with one
+#'   column per epsilon and one row per query.
+#' @export
+#' @examples
+#' x <- as.matrix(iris[, 1:4])
+#' y <- as.integer(iris$Species)
+#' dann(x[-1, ], x[1, , drop = FALSE], y[-1], kmetric = 30)
+dann <- function(
+  x,
+  testx = NULL,
+  y,
+  k = 5,
+  kmetric = NULL,
+  epsilon = 1,
+  fullw = FALSE,
+  scalar = FALSE,
+  iter = 1,
+  covmin = 1e-04,
+  cv = FALSE
+) {
+  x <- training_matrix(x)
   assertIntegerish(y, len = nrow(x), any.missing = FALSE)
   assertCount(k, positive = TRUE)
-  assertNumeric(epsilon, lower = 0, any.missing = FALSE)
+  assertNumeric(
+    epsilon,
+    lower = 0,
+    finite = TRUE,
+    min.len = 1,
+    any.missing = FALSE
+  )
   assertFlag(fullw)
   assertFlag(scalar)
   assertCount(iter, positive = TRUE)
   assertNumber(covmin, lower = 0, finite = TRUE)
   assertFlag(cv)
 
-  np <- dim(x)
-  p <- np[2]
-  n <- np[1]
+  n <- nrow(x)
+  p <- ncol(x)
 
-  # Rounded, because assertCount() below rejects a non-integer double and
-  # 0.2 * n is one for every n that is not a multiple of 5 -- so this default
-  # failed its own assertion for most n > 250.
-  if (is.null(kmetric)) kmetric <- max(50L, as.integer(round(0.2 * n)))
-  assertCount(kmetric, positive = TRUE)
+  kmetric <- metric_size(kmetric, n, cv)
 
-  if (is.null(testx)) testx <- matrix(0, nrow = 1, ncol = p)
-  testx <- as.matrix(testx)
-  if (!cv) {
-    assertMatrix(testx, mode = "numeric", any.missing = FALSE, ncols = p)
+  testx <- if (cv || is.null(testx)) {
+    matrix(0, nrow = 1, ncol = p)
   } else {
-    assertMatrix(testx, mode = "numeric", ncols = p)
+    query_matrix(testx, p, colnames(x))
   }
 
-  nclass <- as.integer(length(unique(y)))
-  if (nclass < 2L)
+  class_labels <- sort(unique(y))
+  n_classes <- length(class_labels)
+  if (n_classes < 2L) {
     stop("y must have at least 2 classes")
-  if (k > n)
-    stop("k cannot exceed number of observations")
-  if (kmetric > n)
-    stop("kmetric cannot exceed number of observations")
+  }
+  if (k > n - as.integer(cv)) {
+    stop("k cannot exceed number of available neighbors")
+  }
 
-  # Class labels index Fortran arrays directly -- means(class,p) and sumw(class)
-  # in withmean.f -- so they must be 1..nclass with no gaps. Nothing enforced
-  # that, and nclass is only length(unique(y)), so labels like {1,3} or {5,9}
-  # ran out of bounds: with {1,3} the between-class matrix B came back
-  # identically zero, silently reducing DANN to Mahalanobis k-NN. Map to codes
-  # for the call and back to the caller's own labels on the way out.
-  ylev <- sort(unique(y))
-  y <- as.integer(factor(y, levels = ylev))
+  # withmean.f indexes class arrays with these labels. Only consecutive
+  # indices are safe there. Restore the original values on return.
+  class_codes <- match(y, class_labels)
 
-  storage.mode(x)  <- "double"
+  storage.mode(x) <- "double"
   storage.mode(testx) <- "double"
-  storage.mode(y)  <- "integer"
   storage.mode(epsilon) <- "double"
-  neps <- as.integer(length(epsilon))
+  n_epsilon <- as.integer(length(epsilon))
 
   if (cv) {
-    ntest <- as.integer(n)
+    n_queries <- as.integer(n)
   } else {
-    ntest <- as.integer(nrow(testx))
+    n_queries <- as.integer(nrow(testx))
   }
 
-  pred <- matrix(integer(ntest * neps), nrow = ntest, ncol = neps,
-                 dimnames = list(NULL, format(round(epsilon, 5))))
+  predictions <- matrix(
+    integer(n_queries * n_epsilon),
+    nrow = n_queries,
+    ncol = n_epsilon,
+    dimnames = list(NULL, epsilon_labels(epsilon))
+  )
 
-  out <- .Fortran("dann",
-           as.integer(np[1]), as.integer(np[2]), x, y, nclass, t(testx),
-           as.logical(cv), ntest,
-           pred = pred, as.integer(kmetric), as.integer(k), as.integer(iter),
-           as.logical(fullw), as.logical(scalar), epsilon,
-           neps, integer(n), double(n), matrix(double(p^2), nrow = p, ncol = p),
-           as.double(covmin), matrix(double(nclass * p), nrow = nclass, ncol = p),
-           double(n), as.single(runif(ntest)),
-           double(n + 2 * p^2 + 3 * p), PACKAGE = "dann")
+  out <- .Fortran(
+    "dann",
+    n,
+    p,
+    x,
+    class_codes,
+    n_classes,
+    t(testx),
+    as.logical(cv),
+    n_queries,
+    predictions = predictions,
+    as.integer(kmetric),
+    as.integer(k),
+    as.integer(iter),
+    as.logical(fullw),
+    as.logical(scalar),
+    epsilon,
+    n_epsilon,
+    integer(n),
+    double(max(n, p)),
+    matrix(double(p^2), nrow = p, ncol = p),
+    as.double(covmin),
+    matrix(double(n_classes * p), nrow = n_classes, ncol = p),
+    double(n),
+    as.single(runif(n_queries)),
+    double(n + 2 * p^2 + 3 * p),
+    PACKAGE = "dann"
+  )
 
-  code <- out$pred
-  code[code < 1L | code > length(ylev)] <- NA_integer_
-  pred <- ylev[code]
-  dim(pred) <- dim(out$pred)
-  dimnames(pred) <- dimnames(out$pred)
-  pred
+  codes <- out$predictions
+  codes[codes < 1L | codes > length(class_labels)] <- NA_integer_
+  predictions <- class_labels[codes]
+  dim(predictions) <- dim(out$predictions)
+  dimnames(predictions) <- dimnames(out$predictions)
+  predictions
 }

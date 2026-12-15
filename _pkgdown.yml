@@ -38,7 +38,6 @@ reference:
       - Vowel
       - glass.test
       - glass.train
-      - min2d
       - sphdata.4
   - title: "Package"
     contents:
