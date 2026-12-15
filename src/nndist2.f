@@ -6,7 +6,7 @@ C Output from Public domain Ratfor, version 1.01
       integer n, p, class, kkk(3), which(n), y(n), ynew(n),iter, neps, c
      *v,kback(2)
       double precision x(n,p), xnew(n,p),weight(n), means(class,p),dist(
-     *n),x0(p),covw(p,p), values(p),vectors(p,p),scramat(p,p),scratch(1)
+     *n),x0(p),covw(p,p), values(p),vectors(p,p),scramat(p,p),scratch(*)
      *,rate,metric(p,p)
       double precision epsilon, wmax ,cvmax,rem(3)
       integer niter,k
@@ -52,12 +52,13 @@ C Output from Public domain Ratfor, version 1.01
 23014 continue
 23011 continue
 23012 continue
-      if(cv.gt.0)then
-      weight(cv)=cvmax
-      endif
       niter=iter
       singul=.false.
 23017 if((niter.gt.0).and.(knew.gt.ktarget).and..not.singul)then
+C After sorting, which maps positions back to original rows.
+      if(cv.gt.0)then
+      where(which(1:kold).eq.cv) weight(1:kold)=cvmax
+      endif
       call sortdi(weight,n,which,1,kold)
       wmax=weight(knew)
       if(wmax .le. 0d0)then
@@ -192,39 +193,15 @@ C Output from Public domain Ratfor, version 1.01
 23079 continue
 23076 continue
 23077 continue
-      do23082 k=1,class
-      do23084 j=1,p
-      dd=0d0
-      do23086 jj=1,p
-      dd=dd+means(k,jj)*scramat(jj,j)
-23086 continue
-23087 continue
-      vectors(k,j)=dd
-23084 continue
-23085 continue
-23082 continue
-23083 continue
-      do23088 i=1,n
-      do23090 k=1,class
-      scratch(k)=0d0
-23090 continue
-23091 continue
-      do23092 j=1,p
-      dd=(x(i,j)-x0(j))
-      do23094 k=1,class
-      scratch(k)=scratch(k)+vectors(k,j)*dd
-23094 continue
-23095 continue
-23092 continue
-23093 continue
-      weight(i)=0d0
-      do23096 k=1,class
-      weight(i)=weight(i)+scratch(k)**2
-23096 continue
-23097 continue
-      weight(i)=weight(i)+epsilon*dist(i)
-23088 continue
-23089 continue
+C Class projections have class rows. The eigenvector array has p.
+      block
+      double precision projected(class,p),scores(class)
+      projected=matmul(means,scramat)
+      do i=1,kold
+      scores=matmul(projected,xnew(i,:))
+      weight(i)=dot_product(scores,scores)+epsilon*dist(i)
+      end do
+      end block
       endif
       niter=niter-1
       if(rate.lt.1)then

@@ -5,7 +5,7 @@ C Output from Public domain Ratfor, version 1.01
       implicit double precision (a-h,o-z)
       integer n, p, class, kmetric, which(n), y(n), iter, neps, cv
       double precision x(n,p), weight(n), means(class,p),dist(n),x0(p),c
-     *ovw(p,p), values(p),vectors(p,p),scramat(p,p),scratch(1)
+     *ovw(p,p), values(p),vectors(p,p),scramat(p,p),scratch(*)
       double precision epsilon, wmax ,cvmax
       integer niter,k
       logical fullw,singul,scalar
@@ -122,39 +122,15 @@ C Recomputed distances reset the held-out row to zero each pass.
 23053 continue
 23050 continue
 23051 continue
-      do23056 k=1,class
-      do23058 j=1,p
-      dd=0d0
-      do23060 jj=1,p
-      dd=dd+means(k,jj)*scramat(jj,j)
-23060 continue
-23061 continue
-      vectors(k,j)=dd
-23058 continue
-23059 continue
-23056 continue
-23057 continue
-      do23062 i=1,n
-      do23064 k=1,class
-      scratch(k)=0d0
-23064 continue
-23065 continue
-      do23066 j=1,p
-      dd=(x(i,j)-x0(j))
-      do23068 k=1,class
-      scratch(k)=scratch(k)+vectors(k,j)*dd
-23068 continue
-23069 continue
-23066 continue
-23067 continue
-      weight(i)=0d0
-      do23070 k=1,class
-      weight(i)=weight(i)+scratch(k)**2
-23070 continue
-23071 continue
-      weight(i)=weight(i)+epsilon*dist(i)
-23062 continue
-23063 continue
+C Class projections have class rows. The eigenvector array has p.
+      block
+      double precision projected(class,p),scores(class)
+      projected=matmul(means,scramat)
+      do i=1,n
+      scores=matmul(projected,x(i,:)-x0)
+      weight(i)=dot_product(scores,scores)+epsilon*dist(i)
+      end do
+      end block
       endif
       niter=niter-1
       goto 23010
