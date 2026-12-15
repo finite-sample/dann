@@ -19,9 +19,10 @@ dann(
 )
 }
 \arguments{
-\item{x}{Numeric training matrix.}
+\item{x}{Numeric training matrix or data frame.}
 
-\item{testx}{Test matrix in training column order. Defaults to one zero row.}
+\item{testx}{Numeric matrix or data frame in training column order.
+Named columns must match. Defaults to one zero row.}
 
 \item{y}{Integer class labels, one per training row.}
 

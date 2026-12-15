@@ -35,9 +35,9 @@ fit_dannsubauto(
 \method{predict}{dannsubauto_fit}(object, newdata, ...)
 }
 \arguments{
-\item{x}{Numeric training matrix with nonconstant columns.}
+\item{x}{Numeric training matrix or data frame with nonconstant columns.}
 
-\item{testx, newdata}{Numeric matrix in training column order. When both
+\item{testx, newdata}{Numeric matrix or data frame in training column order. When both
 matrices have column names, names and order must agree.}
 
 \item{y}{Integer class labels, one per training row.}

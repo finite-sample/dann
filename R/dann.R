@@ -1,3 +1,42 @@
+epsilon_labels <- function(epsilon) {
+  labels <- as.character(epsilon)
+  if (length(unique(labels)) < length(unique(epsilon))) {
+    labels <- sprintf("%.17g", epsilon)
+  }
+  labels
+}
+
+training_matrix <- function(x) {
+  x <- as.matrix(x)
+  assertMatrix(
+    x,
+    mode = "numeric",
+    any.missing = FALSE,
+    min.rows = 2,
+    min.cols = 1
+  )
+  x
+}
+
+query_matrix <- function(x, p, predictor_names) {
+  x <- as.matrix(x)
+  assertMatrix(
+    x,
+    mode = "numeric",
+    any.missing = FALSE,
+    min.rows = 1,
+    ncols = p
+  )
+  if (
+    !is.null(predictor_names) &&
+      !is.null(colnames(x)) &&
+      !identical(predictor_names, colnames(x))
+  ) {
+    stop("Predictor names and order must match training data")
+  }
+  x
+}
+
 metric_size <- function(kmetric, n, leave_one_out = FALSE) {
   available <- n - as.integer(leave_one_out)
   if (is.null(kmetric)) {
@@ -14,8 +53,9 @@ metric_size <- function(kmetric, n, leave_one_out = FALSE) {
 #'
 #' This R interface calls Trevor Hastie's original Fortran implementation.
 #'
-#' @param x Numeric training matrix.
-#' @param testx Test matrix in training column order. Defaults to one zero row.
+#' @param x Numeric training matrix or data frame.
+#' @param testx Numeric matrix or data frame in training column order.
+#'   Named columns must match. Defaults to one zero row.
 #' @param y Integer class labels, one per training row.
 #' @param k Number of neighbors for classification.
 #' @param kmetric Neighborhood for metric estimation. Defaults to the larger of
@@ -47,8 +87,7 @@ dann <- function(
   covmin = 1e-04,
   cv = FALSE
 ) {
-  x <- as.matrix(x)
-  assertMatrix(x, mode = "numeric", any.missing = FALSE, min.rows = 2)
+  x <- training_matrix(x)
   assertIntegerish(y, len = nrow(x), any.missing = FALSE)
   assertCount(k, positive = TRUE)
   assertNumeric(
@@ -70,14 +109,10 @@ dann <- function(
 
   kmetric <- metric_size(kmetric, n, cv)
 
-  if (is.null(testx)) {
-    testx <- matrix(0, nrow = 1, ncol = p)
-  }
-  testx <- as.matrix(testx)
-  if (!cv) {
-    assertMatrix(testx, mode = "numeric", any.missing = FALSE, ncols = p)
+  testx <- if (cv || is.null(testx)) {
+    matrix(0, nrow = 1, ncol = p)
   } else {
-    assertMatrix(testx, mode = "numeric", ncols = p)
+    query_matrix(testx, p, colnames(x))
   }
 
   nclass <- as.integer(length(unique(y)))
@@ -109,7 +144,7 @@ dann <- function(
     integer(ntest * neps),
     nrow = ntest,
     ncol = neps,
-    dimnames = list(NULL, format(round(epsilon, 5)))
+    dimnames = list(NULL, epsilon_labels(epsilon))
   )
 
   out <- .Fortran(

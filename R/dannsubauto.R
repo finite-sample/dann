@@ -6,8 +6,8 @@
 #' projection. The minimum over dimensions and epsilon selects the dimension
 #' (first minimum in column order). Prediction uses every supplied epsilon.
 #'
-#' @param x Numeric training matrix with nonconstant columns.
-#' @param testx,newdata Numeric matrix in training column order. When both
+#' @param x Numeric training matrix or data frame with nonconstant columns.
+#' @param testx,newdata Numeric matrix or data frame in training column order. When both
 #'   matrices have column names, names and order must agree.
 #' @param y Integer class labels, one per training row.
 #' @param k Number of neighbors for classification.
@@ -75,13 +75,7 @@ fit_dannsubauto <- function(
   iter = 1,
   iter.sub = 1
 ) {
-  assertMatrix(
-    x,
-    mode = "numeric",
-    any.missing = FALSE,
-    min.rows = 2,
-    min.cols = 1
-  )
+  x <- training_matrix(x)
   n <- nrow(x)
   p <- ncol(x)
   assertIntegerish(y, len = n, any.missing = FALSE)
@@ -164,20 +158,7 @@ predict.dannsubauto_fit <- function(object, newdata, ...) {
   if (length(substitute(list(...))) > 1L) {
     stop("unused arguments in predict()")
   }
-  assertMatrix(
-    newdata,
-    mode = "numeric",
-    ncols = length(object$scale),
-    min.rows = 1,
-    any.missing = FALSE
-  )
-  if (
-    !is.null(names(object$scale)) &&
-      !is.null(colnames(newdata)) &&
-      !identical(names(object$scale), colnames(newdata))
-  ) {
-    stop("Predictor names and order must match training data")
-  }
+  newdata <- query_matrix(newdata, length(object$scale), names(object$scale))
   projected <- scale(newdata, FALSE, object$scale) %*% object$projection
   dann(
     object$training,

@@ -22,7 +22,7 @@ dannsub(
 )
 }
 \arguments{
-\item{x}{Numeric training matrix.}
+\item{x}{Numeric training matrix or data frame.}
 
 \item{y}{Integer class labels, one per training row.}
 
@@ -46,7 +46,7 @@ and scalar = TRUE. These settings apply to the projection only.}
 
 \item{method}{Either "knn" or "dann".}
 
-\item{xnew, ynew}{Optional test matrix in training column order and its integer
+\item{xnew, ynew}{Optional test matrix or data frame in training column order and its integer
 labels. Supply both together. A class unseen in training counts as a mistake.}
 }
 \value{

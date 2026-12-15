@@ -4,7 +4,7 @@
 #' Without held-out data, each observation is excluded from its own neighbor
 #' vote but contributes to the projection. These counts are tuning scores.
 #'
-#' @param x Numeric training matrix.
+#' @param x Numeric training matrix or data frame.
 #' @param y Integer class labels, one per training row.
 #' @param km Neighborhood for metric estimation. Uses the default of [dann()].
 #' @param k Number of neighbors for classification.
@@ -17,7 +17,7 @@
 #' @param iter.sub Number of iterations for estimating the projection.
 #' @param method Either "knn" or "dann".
 #' @param dims Numbers of leading directions to retain.
-#' @param xnew,ynew Optional test matrix in training column order and its integer
+#' @param xnew,ynew Optional test matrix or data frame in training column order and its integer
 #'   labels. Supply both together. A class unseen in training counts as a mistake.
 #' @return A dannsub object with eigenvalues, directions and a matrix of
 #'   mistake counts by dimension (rows) and epsilon (columns).
@@ -42,13 +42,7 @@ dannsub <- function(
   ynew
 ) {
   checkmate::assertChoice(method, c("knn", "dann"))
-  assertMatrix(
-    x,
-    mode = "numeric",
-    any.missing = FALSE,
-    min.rows = 2,
-    min.cols = 1
-  )
+  x <- training_matrix(x)
   n <- nrow(x)
   p <- ncol(x)
   assertIntegerish(y, len = n, any.missing = FALSE)
@@ -83,21 +77,8 @@ dannsub <- function(
     stop("k exceeds the available neighbors")
   }
   if (!cv) {
-    assertMatrix(
-      xnew,
-      mode = "numeric",
-      ncols = p,
-      min.rows = 1,
-      any.missing = FALSE
-    )
+    xnew <- query_matrix(xnew, p, colnames(x))
     assertIntegerish(ynew, len = nrow(xnew), any.missing = FALSE)
-    if (
-      !is.null(colnames(x)) &&
-        !is.null(colnames(xnew)) &&
-        !identical(colnames(x), colnames(xnew))
-    ) {
-      stop("Predictor names and order must match training data")
-    }
   }
   if (scalex) {
     mm <- apply(x, 2, mean)
@@ -146,7 +127,7 @@ dannsub <- function(
     0,
     length(dims),
     length(epsilon),
-    dimnames = list(as.character(dims), as.character(epsilon))
+    dimnames = list(as.character(dims), epsilon_labels(epsilon))
   )
   for (i in seq_along(dims)) {
     cols <- seq_len(dims[i])
