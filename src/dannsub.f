@@ -3,8 +3,8 @@ C Output from Public domain Ratfor, version 1.01
      *silon,which,dist,covw,covmin,means,weight,covb,scratch)
       implicit double precision (a-h,o-z)
       integer n, p, class, kmetric, which(n), y(n),iter
-      double precision x(n,p), weight(n), means(class,p),dist(n),scratch
-     *(n), covw(p,p),x0(p),covb(p,p)
+      double precision x(n,p), weight(n), means(class,p),
+     *dist(max(n,p)),scratch(n+2*p*p+3*p), covw(p,p),x0(p),covb(p,p)
       double precision epsilon, wmax,covmin
       logical fullw,singul,scalar
       scalar=.true.

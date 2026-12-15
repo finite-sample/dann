@@ -6,9 +6,9 @@ C Output from Public domain Ratfor, version 1.01
       real unif(ntest)
       integer n, ntest, p, class, kmetric,kn, which(n), y(n),iter, neps,
      *predict(ntest,neps)
-      double precision x(n,p), weight(n), means(class,p),dist(n),scratch
-     *(n),x0(p,ntest),covw(p,p)
-      double precision epsilon(1), wmax,covmin, cvmax
+      double precision x(n,p), weight(n), means(class,p),
+     *dist(max(n,p)),scratch(n+2*p*p+3*p),x0(p,*),covw(p,p)
+      double precision epsilon(neps), wmax,covmin, cvmax
       logical fullw,singul,cv,scalar
       test=0d0
       cvmax=1d16
