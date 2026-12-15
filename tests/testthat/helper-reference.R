@@ -20,7 +20,7 @@ reference_vote <- function(
     }
     local <- x[rows, , drop = FALSE]
     groups <- factor(y[rows])
-    design <- stats::model.matrix(~ groups - 1)
+    design <- 1 * outer(as.integer(groups), seq_len(nlevels(groups)), "==")
     centers <- stats::lm.wfit(design, local, weights)$coefficients
     residuals <- local - design %*% centers
     within <- stats::cov.wt(residuals, wt = weights, method = "ML")$cov

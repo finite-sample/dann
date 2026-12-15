@@ -23,6 +23,7 @@ reference:
     contents:
       - dannsub
       - dannsubauto
+      - cv_dann_subspace
       - nnsubspace
       - nnsubmeans
   - title: "Utilities"

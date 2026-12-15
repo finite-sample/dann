@@ -29,8 +29,8 @@ knncv <- function(x, y, k = 5) {
 
   result <- .Fortran(
     "knncv",
-    as.integer(np[1]),
-    as.integer(np[2]),
+    n,
+    p,
     x,
     y,
     predict = integer(n),

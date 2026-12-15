@@ -2,21 +2,22 @@
 % Please edit documentation in R/stand.R
 \name{stand}
 \alias{stand}
-\title{stand}
+\title{Standardize training and test predictors using training statistics}
 \usage{
 stand(x, xx)
 }
 \arguments{
-\item{x}{matrix}
+\item{x}{Numeric training matrix or data frame with nonconstant predictors.}
 
-\item{xx}{another matrix, with same number of columns as x}
+\item{xx}{Numeric test data in training column order.}
 }
 \value{
-list of standardized matrices x and xx along with scaling information --- mean and standard deviation of original columns
+A list with standardized x and xx, training column means (mean)
+  and sample standard deviations (sd).
 }
 \description{
-Standardize each column of both of the matrices with mean and standard deviation derived from the first matrix.
+Standardize training and test predictors using training statistics
 }
 \examples{
-stand(matrix(1:6, ncol=3), matrix(1:6, ncol=3))
+stand(matrix(1:6, ncol = 3), matrix(1:6, ncol = 3))
 }

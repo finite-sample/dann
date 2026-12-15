@@ -64,3 +64,34 @@ test_that("full covariance predictions agree with direct weighted least squares"
     }
   }
 })
+
+test_that("classification is invariant to row order and full metric rotation without ties", {
+  set.seed(184)
+  x <- matrix(rnorm(360), 90, 4)
+  y <- rep(c(0L, 7L, 40L), 30)
+  queries <- matrix(rnorm(120), 30)
+  rotation <- qr.Q(qr(matrix(rnorm(16), 4)))
+  rows <- sample(seq_len(nrow(x)))
+  classify <- function(train, test, labels) {
+    dann(
+      train,
+      test,
+      labels,
+      k = 1,
+      kmetric = 45,
+      fullw = TRUE,
+      iter = 2,
+      epsilon = c(0.1, 1)
+    )
+  }
+  expected <- classify(x, queries, y)
+  expect_equal(classify(x[rows, ], queries, y[rows]), expected)
+  expect_equal(classify(x %*% rotation, queries %*% rotation, y), expected)
+})
+
+test_that("named inputs must be aligned and scaling requires positive variation", {
+  x <- as.matrix(iris[, 1:4])
+  expect_error(stand(x, x[, 4:1]), "order")
+  expect_error(knn(x, x[, 4:1], iris$Species), "order")
+  expect_error(stand(cbind(x, 1), cbind(x, 1)), "nonconstant")
+})

@@ -5,7 +5,7 @@
 \alias{dann-package}
 \title{dann: Discriminant Adaptive Nearest Neighbor Classification}
 \description{
-Implements Discriminant Adaptive Nearest Neighbor classification using Trevor Hastie's original Fortran implementation. DANN adapts the distance metric based on local discriminant analysis to improve nearest neighbor classification, particularly when classes have different covariance structures or when irrelevant features are present.
+Implements Discriminant Adaptive Nearest Neighbor classification using Trevor Hastie's original Fortran implementation. DANN adapts the distance metric based on local discriminant analysis. Fit a discriminant subspace, inspect dimension selection, and estimate held-out error by repeating the entire fitting procedure within each training split.
 }
 \seealso{
 Useful links:
