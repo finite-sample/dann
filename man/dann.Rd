@@ -2,7 +2,7 @@
 % Please edit documentation in R/dann.R
 \name{dann}
 \alias{dann}
-\title{dann}
+\title{Classify observations using discriminant adaptive nearest neighbors}
 \usage{
 dann(
   x,
@@ -19,37 +19,38 @@ dann(
 )
 }
 \arguments{
-\item{x}{covariates matrix}
+\item{x}{Numeric training matrix.}
 
-\item{testx}{test covariate matrix}
+\item{testx}{Test matrix in training column order. Defaults to one zero row.}
 
-\item{y}{labels}
+\item{y}{Integer class labels, one per training row.}
 
-\item{k}{number of clusters}
+\item{k}{Number of neighbors for classification.}
 
-\item{kmetric}{metric}
+\item{kmetric}{Neighborhood for metric estimation. Defaults to the larger of
+50 and 20 percent of the rows (rounded), capped at the training size.}
 
-\item{epsilon}{epsilon}
+\item{epsilon}{Nonnegative regularization values.}
 
-\item{fullw}{Boolean}
+\item{fullw}{Use a full within-class covariance matrix.}
 
-\item{scalar}{Boolean}
+\item{scalar}{Use a scalar within-class covariance.}
 
-\item{iter}{maximum number of iterations}
+\item{iter}{Number of metric iterations per classification.}
 
-\item{covmin}{cov}
+\item{covmin}{Lower bound for local variances.}
 
-\item{cv}{boolean reflecting whether to cross-validate or not}
+\item{cv}{If TRUE, classify each training row with that row left out.}
 }
 \value{
-Predicted class labels
+A matrix of predicted labels in the original coding, with one
+  column per epsilon and one row per query.
 }
 \description{
-Run Discriminant Adaptive Nearest Neighbors
+This R interface calls Trevor Hastie's original Fortran implementation.
 }
 \examples{
-\dontrun{
-dann(x <- matrix(rnorm(120,1,.2)), testx <- glass.test$x, y <- matrix(rnorm(120,1,.5)),
-epsilon = 1, fullw = FALSE, iter = 100,  covmin = 1e-04, cv = FALSE)
-}
+x <- as.matrix(iris[, 1:4])
+y <- as.integer(iris$Species)
+dann(x[-1, ], x[1, , drop = FALSE], y[-1], kmetric = 30)
 }

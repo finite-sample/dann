@@ -2,18 +2,18 @@
 % Please edit documentation in R/dannsub.R
 \name{dannsub}
 \alias{dannsub}
-\title{dannsub}
+\title{Compare classification errors across subspace dimensions}
 \usage{
 dannsub(
   x,
   y,
-  km = max(50, 0.2 * n),
+  km = NULL,
   k = 5,
   epsilon = 1,
   fullw = FALSE,
   scalex = TRUE,
   scalar = TRUE,
-  dims = seq(p),
+  dims = seq_len(ncol(x)),
   iter.sub = 1,
   iter = 1,
   method = "knn",
@@ -22,43 +22,43 @@ dannsub(
 )
 }
 \arguments{
-\item{x}{covariate matrix}
+\item{x}{Numeric training matrix.}
 
-\item{y}{labels}
+\item{y}{Integer class labels, one per training row.}
 
-\item{km}{max subspace}
+\item{km}{Neighborhood for metric estimation. Uses the default of [dann()].}
 
-\item{k}{number of clusters}
+\item{k}{Number of neighbors for classification.}
 
-\item{epsilon}{error}
+\item{epsilon}{Nonnegative regularization values for DANN. Ordinary nearest
+neighbors use the same projection and votes for every column.}
 
-\item{fullw}{Boolean}
+\item{fullw, scalar}{The original projection routine requires fullw = FALSE
+and scalar = TRUE. These settings apply to the projection only.}
 
-\item{scalex}{Boolean, default true}
+\item{scalex}{Standardize predictors using training means and deviations.}
 
-\item{scalar}{Boolean,}
+\item{dims}{Numbers of leading directions to retain.}
 
-\item{dims}{dims}
+\item{iter.sub}{Number of iterations for estimating the projection.}
 
-\item{iter.sub}{Max. number of subspace iterations}
+\item{iter}{Number of metric iterations per DANN classification.}
 
-\item{iter}{Max number of iterations}
+\item{method}{Either "knn" or "dann".}
 
-\item{method}{knn}
-
-\item{xnew}{new x}
-
-\item{ynew}{new ys}
+\item{xnew, ynew}{Optional test matrix in training column order and its integer
+labels. Supply both together. A class unseen in training counts as a mistake.}
 }
 \value{
-an object of class dannsub
+A dannsub object with eigenvalues, directions and a matrix of
+  mistake counts by dimension (rows) and epsilon (columns).
 }
 \description{
-dannsub
+The first epsilon determines the projection learned from the training rows.
+Without held-out data, each observation is excluded from its own neighbor
+vote but contributes to the projection. These counts are tuning scores.
 }
 \examples{
-\dontrun{
-dannsub(km = max(50, 0.2 * n), k = 5, epsilon = 1, fullw = FALSE, scalex = TRUE, 
-   scalar = TRUE, dims = seq(p), iter.sub = 1, iter = 1, method = "knn", xnew, ynew)
-}
+x <- as.matrix(iris[, 1:4])
+summary(dannsub(x, as.integer(iris$Species), km = 30))
 }

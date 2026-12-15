@@ -15,7 +15,9 @@ dannsubauto(
   epsilon = 1,
   plus = 1,
   trace = FALSE,
-  ...
+  ...,
+  iter = 1,
+  iter.sub = 1
 )
 
 fit_dannsubauto(
@@ -25,7 +27,9 @@ fit_dannsubauto(
   kmetric = NULL,
   epsilon = 1,
   plus = 1,
-  trace = FALSE
+  trace = FALSE,
+  iter = 1,
+  iter.sub = 1
 )
 
 \method{predict}{dannsubauto_fit}(object, newdata, ...)
@@ -40,7 +44,7 @@ matrices have column names, names and order must agree.}
 
 \item{k}{Number of neighbors for classification.}
 
-\item{kmetric}{Neighborhood size for estimating the metric.}
+\item{kmetric}{Neighborhood size for estimating the metric, as in [dann()].}
 
 \item{epsilon}{Nonnegative regularization values.}
 
@@ -48,7 +52,11 @@ matrices have column names, names and order must agree.}
 
 \item{trace}{Print the selection path.}
 
-\item{...}{Reserved for additional arguments.}
+\item{...}{Must be empty. Prediction reuses the fitted settings.}
+
+\item{iter}{Metric iterations per classification during selection and prediction.}
+
+\item{iter.sub}{Iterations for estimating each projection during selection.}
 
 \item{object}{A fitted model from fit_dannsubauto().}
 }

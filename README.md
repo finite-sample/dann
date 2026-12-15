@@ -51,12 +51,35 @@ cat("5-NN accuracy:", round(knn_acc, 3), "\n")
 cat("DANN accuracy:", round(dann_acc, 3), "\n")
 ```
 
-## Key Parameters
+## Inspect the selected subspace
+
+The R interface records the tuning decisions made around Trevor Hastie’s
+original Fortran routines. Fit once and use the same projection for new rows.
+
+```r
+set.seed(1)
+x <- as.matrix(iris[, 1:4])
+train <- setdiff(seq_len(nrow(x)), c(1, 51, 101))
+fit <- fit_dannsubauto(x[train, ], as.integer(iris$Species[train]), kmetric = 30)
+summary(fit)
+predict(fit, x[-train, ])
+```
+
+Each row of a tuning table counts mistakes for one candidate dimension.
+The projection uses all training rows, so use separate test rows to measure
+prediction error. For a fixed set of dimensions, pass both `xnew` and `ynew`
+to `dannsub()`. Keep the same integer labels in both sets, including 0 and 1.
+
+`iter.sub` controls projection estimation. `iter` controls the local metric
+during DANN classification, both when selecting a dimension and when predicting.
+Both default to one iteration.
+
+## Key parameters for `dann()`
 
 | Parameter | Description | Default |
 |-----------|-------------|---------|
 | `k` | Number of neighbors for final classification | 5 |
-| `kmetric` | Number of neighbors for computing the local metric | 50 |
+| `kmetric` | Number of neighbors for computing the local metric | Larger of 50 and rounded 20% of training rows, capped at the training size |
 | `epsilon` | Softening parameter (larger = more regularization) | 1 |
 | `fullw` | Use full (non-diagonal) covariance matrix | FALSE |
 | `scalar` | Use scalar (isotropic) covariance | FALSE |
