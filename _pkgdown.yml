@@ -9,6 +9,8 @@ navbar:
     right: [search, github]
 
 home:
+  # The automatic CRAN link would send readers to another package.
+  sidebar: false
   title: "dann - Trevor Hastie's Original DANN"
 
 reference:
@@ -43,3 +45,6 @@ reference:
   - title: "Package"
     contents:
       - dann-package
+
+news:
+  cran_dates: false
