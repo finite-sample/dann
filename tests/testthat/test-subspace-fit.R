@@ -3,9 +3,9 @@ test_that("selection is inspectable and prediction reuses the fitted projection"
   y <- as.integer(iris$Species)
   query <- x[c(1, 51, 101), ]
   set.seed(1)
-  fit <- fit_dannsubauto(x, y, kmetric = 30)
+  fit <- fit_dann_subspace(x, y, kmetric = 30)
   s <- summary(fit)
-  expect_s3_class(s, "summary.dannsubauto_fit")
+  expect_s3_class(s, "summary.dann_subspace_fit")
   expect_equal(s$n, 150)
   expect_null(s$training)
   expect_equal(s$dimension, which.min(s$errors[[length(s$errors)]]))
@@ -21,11 +21,11 @@ test_that("selection is inspectable and prediction reuses the fitted projection"
   set.seed(1)
   expect_equal(dannsubauto(x, query, y, kmetric = 30), predictions)
   set.seed(1)
-  recoded <- fit_dannsubauto(x, 10 * y + 3, kmetric = 30)
+  recoded <- fit_dann_subspace(x, 10 * y + 3, kmetric = 30)
   expect_equal(predict(recoded, query), 10 * predictions + 3)
   expect_error(predict(fit, query[, 4:1]), "names and order")
-  expect_error(fit_dannsubauto(x, y, kmetric = 151), "kmetric")
-  expect_error(fit_dannsubauto(cbind(x, 1), y), "nonconstant")
+  expect_error(fit_dann_subspace(x, y, kmetric = 151), "kmetric")
+  expect_error(fit_dann_subspace(cbind(x, 1), y), "nonconstant")
   sub <- dannsub(x, y, km = 30, method = "dann")
   expect_s3_class(summary(sub), "summary.dannsub")
   expect_equal(summary(sub)$errors, sub$errors)
@@ -34,7 +34,7 @@ test_that("selection is inspectable and prediction reuses the fitted projection"
 test_that("nearby regularization settings remain distinguishable", {
   x <- as.matrix(iris[, 1:4])
   eps <- c(0.111, 0.112)
-  fit <- fit_dannsubauto(
+  fit <- fit_dann_subspace(
     x,
     as.integer(iris$Species),
     kmetric = 30,
@@ -50,7 +50,7 @@ test_that("prediction preserves tuning labels and rejects reordered columns", {
   y <- as.integer(iris$Species)
   query <- x[1:3, ]
   epsilon <- c(0.111111, 0.111112, 1, 1 + .Machine$double.eps)
-  fit <- fit_dannsubauto(x, y, epsilon = epsilon, kmetric = 30)
+  fit <- fit_dann_subspace(x, y, epsilon = epsilon, kmetric = 30)
   labels <- colnames(predict(fit, query))
   expect_identical(as.numeric(labels), epsilon)
   expect_identical(labels, colnames(fit$errors[[1]]))
@@ -61,11 +61,11 @@ test_that("prediction preserves tuning labels and rejects reordered columns", {
 test_that("numeric data frames work throughout selection and prediction", {
   x <- iris[, 1:4]
   y <- as.integer(iris$Species)
-  fit <- fit_dannsubauto(x, y, kmetric = 30)
+  fit <- fit_dann_subspace(x, y, kmetric = 30)
   query <- x[c(1, 51, 101), ]
   expect_equal(as.vector(predict(fit, query)), 1:3)
   result <- dannsub(x, y, xnew = query, ynew = 1:3)
   expect_equal(nrow(result$errors), 4)
   expect_error(predict(fit, query[, 4:1]), "names and order")
-  expect_error(fit_dannsubauto(iris, y), "numeric")
+  expect_error(fit_dann_subspace(iris, y), "numeric")
 })

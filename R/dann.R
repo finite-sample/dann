@@ -103,9 +103,8 @@ dann <- function(
   assertNumber(covmin, lower = 0, finite = TRUE)
   assertFlag(cv)
 
-  np <- dim(x)
-  p <- np[2]
-  n <- np[1]
+  n <- nrow(x)
+  p <- ncol(x)
 
   kmetric <- metric_size(kmetric, n, cv)
 
@@ -115,8 +114,9 @@ dann <- function(
     query_matrix(testx, p, colnames(x))
   }
 
-  nclass <- as.integer(length(unique(y)))
-  if (nclass < 2L) {
+  class_labels <- sort(unique(y))
+  n_classes <- length(class_labels)
+  if (n_classes < 2L) {
     stop("y must have at least 2 classes")
   }
   if (k > n - as.integer(cv)) {
@@ -125,61 +125,59 @@ dann <- function(
 
   # withmean.f indexes class arrays with these labels. Only consecutive
   # indices are safe there. Restore the original values on return.
-  ylev <- sort(unique(y))
-  y <- as.integer(factor(y, levels = ylev))
+  class_codes <- match(y, class_labels)
 
   storage.mode(x) <- "double"
   storage.mode(testx) <- "double"
-  storage.mode(y) <- "integer"
   storage.mode(epsilon) <- "double"
-  neps <- as.integer(length(epsilon))
+  n_epsilon <- as.integer(length(epsilon))
 
   if (cv) {
-    ntest <- as.integer(n)
+    n_queries <- as.integer(n)
   } else {
-    ntest <- as.integer(nrow(testx))
+    n_queries <- as.integer(nrow(testx))
   }
 
-  pred <- matrix(
-    integer(ntest * neps),
-    nrow = ntest,
-    ncol = neps,
+  predictions <- matrix(
+    integer(n_queries * n_epsilon),
+    nrow = n_queries,
+    ncol = n_epsilon,
     dimnames = list(NULL, epsilon_labels(epsilon))
   )
 
   out <- .Fortran(
     "dann",
-    as.integer(np[1]),
-    as.integer(np[2]),
+    n,
+    p,
     x,
-    y,
-    nclass,
+    class_codes,
+    n_classes,
     t(testx),
     as.logical(cv),
-    ntest,
-    pred = pred,
+    n_queries,
+    predictions = predictions,
     as.integer(kmetric),
     as.integer(k),
     as.integer(iter),
     as.logical(fullw),
     as.logical(scalar),
     epsilon,
-    neps,
+    n_epsilon,
     integer(n),
     double(max(n, p)),
     matrix(double(p^2), nrow = p, ncol = p),
     as.double(covmin),
-    matrix(double(nclass * p), nrow = nclass, ncol = p),
+    matrix(double(n_classes * p), nrow = n_classes, ncol = p),
     double(n),
-    as.single(runif(ntest)),
+    as.single(runif(n_queries)),
     double(n + 2 * p^2 + 3 * p),
     PACKAGE = "dann"
   )
 
-  code <- out$pred
-  code[code < 1L | code > length(ylev)] <- NA_integer_
-  pred <- ylev[code]
-  dim(pred) <- dim(out$pred)
-  dimnames(pred) <- dimnames(out$pred)
-  pred
+  codes <- out$predictions
+  codes[codes < 1L | codes > length(class_labels)] <- NA_integer_
+  predictions <- class_labels[codes]
+  dim(predictions) <- dim(out$predictions)
+  dimnames(predictions) <- dimnames(out$predictions)
+  predictions
 }

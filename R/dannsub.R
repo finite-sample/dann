@@ -46,8 +46,8 @@ dannsub <- function(
   n <- nrow(x)
   p <- ncol(x)
   assertIntegerish(y, len = n, any.missing = FALSE)
-  nclass <- length(unique(y))
-  if (nclass < 2L) {
+  n_classes <- length(unique(y))
+  if (n_classes < 2L) {
     stop("y must have at least 2 classes")
   }
   assertCount(k, positive = TRUE)
@@ -81,13 +81,13 @@ dannsub <- function(
     assertIntegerish(ynew, len = nrow(xnew), any.missing = FALSE)
   }
   if (scalex) {
-    mm <- apply(x, 2, mean)
-    dd <- sqrt(apply(x, 2, var))
-    if (any(!is.finite(dd) | dd == 0)) {
+    centers <- apply(x, 2, mean)
+    scales <- sqrt(apply(x, 2, var))
+    if (any(!is.finite(scales) | scales == 0)) {
       stop("Need finite, nonconstant predictors")
     }
-    x <- scale(x, center = mm, scale = dd)
-    if (!cv) xnew <- scale(xnew, center = mm, scale = dd)
+    x <- scale(x, center = centers, scale = scales)
+    if (!cv) xnew <- scale(xnew, center = centers, scale = scales)
   }
   storage.mode(x) <- "double"
 
@@ -99,7 +99,7 @@ dannsub <- function(
     as.integer(p),
     x,
     as.integer(factor(y)),
-    as.integer(nclass),
+    as.integer(n_classes),
     double(p),
     as.integer(km),
     as.integer(iter.sub),
@@ -110,17 +110,17 @@ dannsub <- function(
     dist = double(max(n, p)),
     covw = matrix(double(p^2), p, p),
     covmin = as.double(1e-04),
-    means = matrix(double(nclass * p), nclass, p),
+    means = matrix(double(n_classes * p), n_classes, p),
     weight = double(n),
     between = matrix(double(p^2), p, p),
     double(n + 2 * p^2 + 3 * p),
     PACKAGE = "dann"
   )$between
 
-  eb <- eigen(between)
-  x <- x %*% eb$vectors
+  projection <- eigen(between)
+  x <- x %*% projection$vectors
   if (!cv) {
-    xnew <- xnew %*% eb$vectors
+    xnew <- xnew %*% projection$vectors
   }
   truth <- if (cv) y else ynew
   errors <- matrix(
@@ -130,9 +130,9 @@ dannsub <- function(
     dimnames = list(as.character(dims), epsilon_labels(epsilon))
   )
   for (i in seq_along(dims)) {
-    cols <- seq_len(dims[i])
-    train <- x[, cols, drop = FALSE]
-    test <- if (cv) NULL else xnew[, cols, drop = FALSE]
+    columns <- seq_len(dims[i])
+    train <- x[, columns, drop = FALSE]
+    test <- if (cv) NULL else xnew[, columns, drop = FALSE]
     if (method == "knn") {
       predicted <- if (cv) knncv(train, y, k) else knn(train, test, y, k)
       errors[i, ] <- sum(predicted != truth)
@@ -150,13 +150,13 @@ dannsub <- function(
       errors[i, ] <- colSums(predicted != truth)
     }
   }
-  eb$errors <- errors
+  projection$errors <- errors
   if (scalex) {
-    eb$scale <- dd
-    eb$centers <- mm
+    projection$scale <- scales
+    projection$centers <- centers
   }
-  class(eb) <- "dannsub"
-  eb
+  class(projection) <- "dannsub"
+  projection
 }
 
 #' @export

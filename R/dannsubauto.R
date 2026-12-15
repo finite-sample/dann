@@ -16,11 +16,11 @@
 #' @param epsilon Nonnegative regularization values.
 #' @param plus Extra dimensions retained between selection passes.
 #' @param trace Print the selection path.
-#' @param object A fitted model from fit_dannsubauto().
+#' @param object A fitted model from fit_dann_subspace().
 #' @param iter Metric iterations per classification during selection and prediction.
 #' @param iter.sub Iterations for estimating each projection during selection.
 #' @param ... Must be empty. Prediction reuses the fitted settings.
-#' @return fit_dannsubauto() returns a dannsubauto_fit containing input
+#' @return fit_dann_subspace() returns a dann_subspace_fit containing input
 #'   standard deviations (no centering at prediction), the projection,
 #'   projected training data, labels, settings, selected dimension and
 #'   mistake counts by dimension (rows) and epsilon (columns) for each pass.
@@ -28,7 +28,7 @@
 #'   a matrix of predicted labels with a column per epsilon.
 #' @examples
 #' x <- as.matrix(iris[, 1:4])
-#' fit <- fit_dannsubauto(x, as.integer(iris$Species), kmetric = 30)
+#' fit <- fit_dann_subspace(x, as.integer(iris$Species), kmetric = 30)
 #' summary(fit)
 #' predict(fit, x[c(1, 51, 101), ])
 #' @export
@@ -41,14 +41,10 @@ dannsubauto <- function(
   epsilon = 1,
   plus = 1,
   trace = FALSE,
-  ...,
   iter = 1,
   iter.sub = 1
 ) {
-  if (length(substitute(list(...))) > 1L) {
-    stop("unused arguments in dannsubauto()")
-  }
-  fit <- fit_dannsubauto(
+  fit <- fit_dann_subspace(
     x,
     y,
     k = k,
@@ -64,7 +60,7 @@ dannsubauto <- function(
 
 #' @rdname dannsubauto
 #' @export
-fit_dannsubauto <- function(
+fit_dann_subspace <- function(
   x,
   y,
   k = 5,
@@ -101,13 +97,13 @@ fit_dannsubauto <- function(
     stop("Need finite, nonconstant predictors")
   }
   x <- scale(x, FALSE, scales)
-  trans <- diag(p)
-  path <- list()
+  projection <- diag(p)
+  tuning_errors <- list()
   repeat {
     if (trace) {
       cat("new dimension", ncol(x), "\n")
     }
-    sub <- dannsub(
+    candidate <- dannsub(
       x,
       y,
       km = kmetric,
@@ -118,27 +114,31 @@ fit_dannsubauto <- function(
       iter = iter,
       iter.sub = iter.sub
     )
-    path[[length(path) + 1L]] <- sub$errors
-    chosen <- min2d(sub$errors)[1]
-    retained <- min(chosen + plus, ncol(x))
-    step <- sub$vectors[, seq_len(retained), drop = FALSE] / sub$scale
-    x <- x %*% step
-    trans <- trans %*% step
+    tuning_errors[[length(tuning_errors) + 1L]] <- candidate$errors
+    selected_dimension <- minimum_cell(candidate$errors)[1]
+    retained_dimension <- min(selected_dimension + plus, ncol(x))
+    step_projection <- candidate$vectors[,
+      seq_len(retained_dimension),
+      drop = FALSE
+    ] /
+      candidate$scale
+    x <- x %*% step_projection
+    projection <- projection %*% step_projection
     if (trace) {
-      print(sub$errors)
+      print(candidate$errors)
     }
-    if (retained == nrow(step)) break
+    if (retained_dimension == nrow(step_projection)) break
   }
   if (trace) {
-    cat("chosen dimension", chosen, "\n")
+    cat("chosen dimension", selected_dimension, "\n")
   }
   structure(
     list(
-      dimension = chosen,
-      errors = path,
+      dimension = selected_dimension,
+      errors = tuning_errors,
       scale = scales,
-      projection = trans[, seq_len(chosen), drop = FALSE],
-      training = x[, seq_len(chosen), drop = FALSE],
+      projection = projection[, seq_len(selected_dimension), drop = FALSE],
+      training = x[, seq_len(selected_dimension), drop = FALSE],
       y = y,
       k = k,
       kmetric = kmetric,
@@ -147,14 +147,14 @@ fit_dannsubauto <- function(
       iter = iter,
       iter.sub = iter.sub
     ),
-    class = "dannsubauto_fit"
+    class = "dann_subspace_fit"
   )
 }
 
 #' @rdname dannsubauto
 #' @importFrom stats predict
 #' @export
-predict.dannsubauto_fit <- function(object, newdata, ...) {
+predict.dann_subspace_fit <- function(object, newdata, ...) {
   if (length(substitute(list(...))) > 1L) {
     stop("unused arguments in predict()")
   }
@@ -172,7 +172,7 @@ predict.dannsubauto_fit <- function(object, newdata, ...) {
 }
 
 #' @export
-summary.dannsubauto_fit <- function(object, ...) {
+summary.dann_subspace_fit <- function(object, ...) {
   fields <- object[c(
     "dimension",
     "errors",
@@ -185,27 +185,17 @@ summary.dannsubauto_fit <- function(object, ...) {
   )]
   structure(
     c(list(n = length(object$y), p = length(object$scale)), fields),
-    class = "summary.dannsubauto_fit"
+    class = "summary.dann_subspace_fit"
   )
 }
 
 #' @export
-print.dannsubauto_fit <- function(x, ...) {
-  s <- summary(x)
-  cat(
-    "DANN selected",
-    s$dimension,
-    "of",
-    s$p,
-    "dimensions using",
-    s$n,
-    "rows\n"
-  )
+print.dann_subspace_fit <- function(x, ...) {
+  print_selection(summary(x))
   invisible(x)
 }
 
-#' @export
-print.summary.dannsubauto_fit <- function(x, ...) {
+print_selection <- function(x) {
   cat(
     "DANN selected",
     x$dimension,
@@ -215,6 +205,11 @@ print.summary.dannsubauto_fit <- function(x, ...) {
     x$n,
     "rows\n"
   )
+}
+
+#' @export
+print.summary.dann_subspace_fit <- function(x, ...) {
+  print_selection(x)
   cat(
     "k =",
     x$k,
@@ -241,4 +236,9 @@ print.summary.dannsubauto_fit <- function(x, ...) {
     print(x$errors[[i]])
   }
   invisible(x)
+}
+
+
+minimum_cell <- function(errors) {
+  as.vector(arrayInd(which.min(errors), dim(errors)))
 }

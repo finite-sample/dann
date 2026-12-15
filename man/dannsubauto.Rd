@@ -2,8 +2,8 @@
 % Please edit documentation in R/dannsubauto.R
 \name{dannsubauto}
 \alias{dannsubauto}
-\alias{fit_dannsubauto}
-\alias{predict.dannsubauto_fit}
+\alias{fit_dann_subspace}
+\alias{predict.dann_subspace_fit}
 \title{Select a discriminant subspace and classify new observations}
 \usage{
 dannsubauto(
@@ -15,12 +15,11 @@ dannsubauto(
   epsilon = 1,
   plus = 1,
   trace = FALSE,
-  ...,
   iter = 1,
   iter.sub = 1
 )
 
-fit_dannsubauto(
+fit_dann_subspace(
   x,
   y,
   k = 5,
@@ -32,7 +31,7 @@ fit_dannsubauto(
   iter.sub = 1
 )
 
-\method{predict}{dannsubauto_fit}(object, newdata, ...)
+\method{predict}{dann_subspace_fit}(object, newdata, ...)
 }
 \arguments{
 \item{x}{Numeric training matrix or data frame with nonconstant columns.}
@@ -53,16 +52,16 @@ Selection requires at most n - 1 neighbors. Prediction reuses this size.}
 
 \item{trace}{Print the selection path.}
 
-\item{...}{Must be empty. Prediction reuses the fitted settings.}
-
 \item{iter}{Metric iterations per classification during selection and prediction.}
 
 \item{iter.sub}{Iterations for estimating each projection during selection.}
 
-\item{object}{A fitted model from fit_dannsubauto().}
+\item{object}{A fitted model from fit_dann_subspace().}
+
+\item{...}{Must be empty. Prediction reuses the fitted settings.}
 }
 \value{
-fit_dannsubauto() returns a dannsubauto_fit containing input
+fit_dann_subspace() returns a dann_subspace_fit containing input
   standard deviations (no centering at prediction), the projection,
   projected training data, labels, settings, selected dimension and
   mistake counts by dimension (rows) and epsilon (columns) for each pass.
@@ -78,7 +77,7 @@ projection. The minimum over dimensions and epsilon selects the dimension
 }
 \examples{
 x <- as.matrix(iris[, 1:4])
-fit <- fit_dannsubauto(x, as.integer(iris$Species), kmetric = 30)
+fit <- fit_dann_subspace(x, as.integer(iris$Species), kmetric = 30)
 summary(fit)
 predict(fit, x[c(1, 51, 101), ])
 }

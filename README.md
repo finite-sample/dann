@@ -60,7 +60,7 @@ original Fortran routines. Fit once and use the same projection for new rows.
 set.seed(1)
 x <- as.matrix(iris[, 1:4])
 train <- setdiff(seq_len(nrow(x)), c(1, 51, 101))
-fit <- fit_dannsubauto(x[train, ], as.integer(iris$Species[train]), kmetric = 30)
+fit <- fit_dann_subspace(x[train, ], as.integer(iris$Species[train]), kmetric = 30)
 summary(fit)
 predict(fit, x[-train, ])
 ```

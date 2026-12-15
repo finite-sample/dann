@@ -44,7 +44,7 @@ test_that("all DANN paths resolve the same integer neighborhood", {
   set.seed(19)
   x <- matrix(rnorm(251 * 3), 251, 3)
   y <- as.integer(x[, 1] > 0) + 1L
-  expect_equal(fit_dannsubauto(x, y)$kmetric, 50)
+  expect_equal(fit_dann_subspace(x, y)$kmetric, 50)
   expect_equal(
     dannsub(x, y, method = "dann")$errors,
     dannsub(x, y, method = "dann", km = 50)$errors
@@ -59,7 +59,7 @@ test_that("selection and prediction honor separate iteration settings", {
   y <- as.integer(x[, 1] * x[, 2] + x[, 3] > 0.2) + 1L
   query <- all_x[81:120, ]
   set.seed(51)
-  fit <- fit_dannsubauto(x, y, iter = 3, iter.sub = 2, kmetric = 20)
+  fit <- fit_dann_subspace(x, y, iter = 3, iter.sub = 2, kmetric = 20)
   expect_equal(summary(fit)$iter, 3)
   expect_equal(summary(fit)$iter.sub, 2)
   selection <- function(iter, iter.sub) {
@@ -97,7 +97,7 @@ test_that("selection and prediction honor separate iteration settings", {
 test_that("small samples and projection options are checked before fitting", {
   x <- as.matrix(iris[c(1:10, 51:60), 1:4])
   y <- rep(0:1, each = 10)
-  expect_equal(fit_dannsubauto(x, y)$kmetric, nrow(x) - 1L)
+  expect_equal(fit_dann_subspace(x, y)$kmetric, nrow(x) - 1L)
   expect_error(dannsub(x, y, km = 21), "exceed")
   expect_error(dannsub(x, y, iter.sub = 0), "iter.sub")
   expect_error(dannsub(x, y, fullw = TRUE), "fullw")
