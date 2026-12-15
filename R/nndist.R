@@ -76,6 +76,10 @@ nndist <- function(
   cv = 0
 ) {
   inputs <- distance_inputs(x, y, x0, cv, epsilon, fullw, scalar, iter)
+  fixed_distances(inputs, k, epsilon, fullw, scalar, iter, cv)
+}
+
+fixed_distances <- function(inputs, k, epsilon, fullw, scalar, iter, cv) {
   n <- nrow(inputs$x)
   p <- ncol(inputs$x)
   if (is.null(k)) {

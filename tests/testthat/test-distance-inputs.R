@@ -78,3 +78,40 @@ test_that("the shrinking default runs on small samples", {
   x <- as.matrix(iris[c(1:4, 51:54), 1:4])
   expect_equal(nndist2(x, rep(1:2, each = 4))$kback[1], 1)
 })
+
+test_that("local subspaces use each training row once, including wide inputs", {
+  set.seed(17)
+  x <- matrix(rnorm(48), 6, 8)
+  y <- rep(c(2L, 7L), 3)
+  expect_length(nndist2(x, y)$dist, 6)
+  for (cv in c(FALSE, TRUE)) {
+    matrices <- lapply(seq_len(nrow(x)), function(i) {
+      rows <- if (cv) -i else seq_len(nrow(x))
+      fit <- nndist(x[rows, ], y[rows], x[i, ], k = 4, scalar = TRUE)
+      crossprod(fit$means)
+    })
+    expect_silent(between <- nnsubspace(x, y, k = 4, cv = cv))
+    expect_equal(between, Reduce("+", matrices) / nrow(x))
+    expect_silent(points <- nnsubmeans(x, y, k = 4, cv = cv))
+    expect_equal(dim(points), c(6, 16))
+    expect_equal((points[, 1:8] + points[, 9:16]) / 2, x)
+    expected <- vapply(
+      matrices,
+      function(m) eigen(m, symmetric = TRUE)$values[1],
+      numeric(1)
+    )
+    expect_equal(rowSums((points[, 1:8] - points[, 9:16])^2), expected)
+  }
+})
+
+test_that("full covariance reaches local subspace estimation", {
+  set.seed(55)
+  x <- matrix(rnorm(120), 40, 3)
+  y <- rep(1:2, 20)
+  actual <- nnsubspace(x, y, k = 20, fullw = TRUE, iter = 2)
+  reference <- lapply(seq_len(nrow(x)), function(i) {
+    crossprod(nndist(x, y, x[i, ], k = 20, fullw = TRUE, iter = 2)$means)
+  })
+  expect_equal(actual, Reduce("+", reference) / nrow(x))
+  expect_false(isTRUE(all.equal(actual, nnsubspace(x, y, k = 20, iter = 2))))
+})
