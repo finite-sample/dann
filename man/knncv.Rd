@@ -2,25 +2,23 @@
 % Please edit documentation in R/knncv.R
 \name{knncv}
 \alias{knncv}
-\title{knncv}
+\title{Classify each training row with its own row excluded}
 \usage{
 knncv(x, y, k = 5)
 }
 \arguments{
-\item{x}{matrix}
+\item{x}{Numeric training matrix or data frame.}
 
-\item{y}{labels}
+\item{y}{Integer class labels, one per row.}
 
-\item{k}{number of clusters}
+\item{k}{Number of neighbors, at most the number of rows minus one.}
 }
 \value{
-list of standardized matrices along with scaling information (centers)
+Predicted labels with an error attribute counting mistakes.
 }
 \description{
-Cross-validated k-means
+Classify each training row with its own row excluded
 }
 \examples{
-\dontrun{
-knncv(x, y, k=5)
-}
+knncv(matrix(c(1, 2, 8, 9)), c(1, 1, 2, 2), k = 1)
 }

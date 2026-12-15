@@ -10,7 +10,7 @@ C Output from Public domain Ratfor, version 1.01
       integer niter,k
       logical fullw,singul,scalar
       double precision covmin
-      cvmax=1d16
+      cvmax=huge(1d0)
       if(cv.gt.0)then
       do23002 j=1,p 
       x0(j)=x(cv,j)

@@ -21,7 +21,7 @@ C Output from Public domain Ratfor, version 1.01
       rate=rem(1)
       epsilon=rem(2)
       covmin=rem(3)
-      cvmax=1d16
+      cvmax=huge(1d0)
       if(cv.gt.0)then
       do23002 j=1,p 
       x0(j)=x(cv,j)
