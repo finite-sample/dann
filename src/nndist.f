@@ -26,14 +26,13 @@ C Output from Public domain Ratfor, version 1.01
 23007 continue
 23004 continue
 23005 continue
-      if(cv.gt.0)then
-      weight(cv)=cvmax
-      endif
 23010 if(niter.gt.0)then
       do23012 i=1,n 
       which(i)=i
 23012 continue
 23013 continue
+C Recomputed distances reset the held-out row to zero each pass.
+      if(cv.gt.0) weight(cv)=cvmax
       call sortdi(weight,n,which,1,n)
       wmax=weight(kmetric)
       if(wmax .le. 0d0)then

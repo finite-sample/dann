@@ -97,7 +97,7 @@ test_that("selection and prediction honor separate iteration settings", {
 test_that("small samples and projection options are checked before fitting", {
   x <- as.matrix(iris[c(1:10, 51:60), 1:4])
   y <- rep(0:1, each = 10)
-  expect_equal(fit_dannsubauto(x, y)$kmetric, nrow(x))
+  expect_equal(fit_dannsubauto(x, y)$kmetric, nrow(x) - 1L)
   expect_error(dannsub(x, y, km = 21), "exceed")
   expect_error(dannsub(x, y, iter.sub = 0), "iter.sub")
   expect_error(dannsub(x, y, fullw = TRUE), "fullw")
@@ -120,4 +120,34 @@ test_that("direct fitting protects the native call from invalid counts", {
   y <- as.integer(iris$Species)
   expect_error(dann(x, y = y, epsilon = numeric()), "epsilon")
   expect_error(dann(x, y = y, cv = TRUE, k = nrow(x)), "neighbors")
+})
+
+test_that("leave-one-out matches removing each row at every iteration", {
+  for (seed in c(1, 22)) {
+    set.seed(seed)
+    x <- matrix(rnorm(80), 20)
+    y <- sample(1:2, 20, replace = TRUE)
+    for (iterations in 1:3) {
+      for (size in list(NULL, 10)) {
+        expected <- vapply(
+          seq_len(nrow(x)),
+          function(i) {
+            dann(
+              x[-i, ],
+              x[i, , drop = FALSE],
+              y[-i],
+              kmetric = size,
+              iter = iterations
+            )
+          },
+          numeric(1)
+        )
+        actual <- dann(x, y = y, cv = TRUE, kmetric = size, iter = iterations)
+        expect_equal(as.vector(actual), expected)
+      }
+    }
+  }
+  expect_error(dann(x, y = y, cv = TRUE, kmetric = 20), "exceed")
+  expect_error(dannsub(x, y, method = "dann", km = 20), "exceed")
+  expect_equal(nrow(dann(x, x, y, kmetric = 20)), 20)
 })

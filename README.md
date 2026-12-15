@@ -79,7 +79,7 @@ Both default to one iteration.
 | Parameter | Description | Default |
 |-----------|-------------|---------|
 | `k` | Number of neighbors for final classification | 5 |
-| `kmetric` | Number of neighbors for computing the local metric | Larger of 50 and rounded 20% of training rows, capped at the training size |
+| `kmetric` | Number of neighbors for computing the local metric | Larger of 50 and rounded 20% of training rows, capped at the available rows (n - 1 for leave-one-out DANN and automatic selection) |
 | `epsilon` | Softening parameter (larger = more regularization) | 1 |
 | `fullw` | Use full (non-diagonal) covariance matrix | FALSE |
 | `scalar` | Use scalar (isotropic) covariance | FALSE |

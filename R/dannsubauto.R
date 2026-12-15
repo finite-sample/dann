@@ -12,6 +12,7 @@
 #' @param y Integer class labels, one per training row.
 #' @param k Number of neighbors for classification.
 #' @param kmetric Neighborhood size for estimating the metric, as in [dann()].
+#'   Selection requires at most n - 1 neighbors. Prediction reuses this size.
 #' @param epsilon Nonnegative regularization values.
 #' @param plus Extra dimensions retained between selection passes.
 #' @param trace Print the selection path.
@@ -87,7 +88,7 @@ fit_dannsubauto <- function(
   if (length(unique(y)) < 2) {
     stop("y must have at least 2 classes")
   }
-  kmetric <- metric_size(kmetric, n)
+  kmetric <- metric_size(kmetric, n, leave_one_out = TRUE)
   assertCount(k, positive = TRUE)
   if (k >= n) {
     stop("Selection requires k < n")

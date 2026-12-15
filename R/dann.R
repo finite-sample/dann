@@ -1,10 +1,11 @@
-metric_size <- function(kmetric, n) {
+metric_size <- function(kmetric, n, leave_one_out = FALSE) {
+  available <- n - as.integer(leave_one_out)
   if (is.null(kmetric)) {
-    return(min(n, max(50L, round(0.2 * n))))
+    return(min(available, max(50L, round(0.2 * n))))
   }
   assertCount(kmetric, positive = TRUE)
-  if (kmetric > n) {
-    stop("kmetric cannot exceed number of observations")
+  if (kmetric > available) {
+    stop("kmetric cannot exceed number of available observations")
   }
   as.integer(kmetric)
 }
@@ -18,7 +19,8 @@ metric_size <- function(kmetric, n) {
 #' @param y Integer class labels, one per training row.
 #' @param k Number of neighbors for classification.
 #' @param kmetric Neighborhood for metric estimation. Defaults to the larger of
-#'   50 and 20 percent of the rows (rounded), capped at the training size.
+#'   50 and 20 percent of the rows (rounded), capped at the available rows
+#'   (one fewer than the training size for leave-one-out classification).
 #' @param epsilon Nonnegative regularization values.
 #' @param fullw Use a full within-class covariance matrix.
 #' @param scalar Use a scalar within-class covariance.
@@ -66,7 +68,7 @@ dann <- function(
   p <- np[2]
   n <- np[1]
 
-  kmetric <- metric_size(kmetric, n)
+  kmetric <- metric_size(kmetric, n, cv)
 
   if (is.null(testx)) {
     testx <- matrix(0, nrow = 1, ncol = p)

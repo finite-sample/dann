@@ -57,7 +57,6 @@ dannsub <- function(
     stop("y must have at least 2 classes")
   }
   assertCount(k, positive = TRUE)
-  km <- metric_size(km, n)
   assertCount(iter.sub, positive = TRUE)
   assertCount(iter, positive = TRUE)
   assertIntegerish(dims, lower = 1, upper = p, min.len = 1, any.missing = FALSE)
@@ -76,6 +75,7 @@ dannsub <- function(
     stop("iter requires method = 'dann'")
   }
   cv <- missing(xnew)
+  km <- metric_size(km, n, cv && method == "dann")
   if (cv != missing(ynew)) {
     stop("Supply xnew and ynew together")
   }

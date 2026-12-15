@@ -28,7 +28,8 @@ dann(
 \item{k}{Number of neighbors for classification.}
 
 \item{kmetric}{Neighborhood for metric estimation. Defaults to the larger of
-50 and 20 percent of the rows (rounded), capped at the training size.}
+50 and 20 percent of the rows (rounded), capped at the available rows
+(one fewer than the training size for leave-one-out classification).}
 
 \item{epsilon}{Nonnegative regularization values.}
 

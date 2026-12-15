@@ -44,7 +44,8 @@ matrices have column names, names and order must agree.}
 
 \item{k}{Number of neighbors for classification.}
 
-\item{kmetric}{Neighborhood size for estimating the metric, as in [dann()].}
+\item{kmetric}{Neighborhood size for estimating the metric, as in [dann()].
+Selection requires at most n - 1 neighbors. Prediction reuses this size.}
 
 \item{epsilon}{Nonnegative regularization values.}
 
