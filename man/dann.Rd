@@ -36,7 +36,7 @@ Named columns must match. Defaults to one zero row.}
 
 \item{fullw}{Use a full within-class covariance matrix.}
 
-\item{scalar}{Use a scalar within-class covariance.}
+\item{scalar}{Use a scalar within-class covariance. Requires fullw = FALSE.}
 
 \item{iter}{Number of metric iterations per classification.}
 

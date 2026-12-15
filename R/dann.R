@@ -1,3 +1,9 @@
+check_covariance <- function(fullw, scalar) {
+  assertFlag(fullw)
+  assertFlag(scalar)
+  if (fullw && scalar) stop("fullw and scalar cannot both be TRUE")
+}
+
 epsilon_labels <- function(epsilon) {
   labels <- as.character(epsilon)
   if (length(unique(labels)) < length(unique(epsilon))) {
@@ -63,7 +69,7 @@ metric_size <- function(kmetric, n, leave_one_out = FALSE) {
 #'   (one fewer than the training size for leave-one-out classification).
 #' @param epsilon Nonnegative regularization values.
 #' @param fullw Use a full within-class covariance matrix.
-#' @param scalar Use a scalar within-class covariance.
+#' @param scalar Use a scalar within-class covariance. Requires fullw = FALSE.
 #' @param iter Number of metric iterations per classification.
 #' @param covmin Lower bound for local variances.
 #' @param cv If TRUE, classify each training row with that row left out.
@@ -97,8 +103,7 @@ dann <- function(
     min.len = 1,
     any.missing = FALSE
   )
-  assertFlag(fullw)
-  assertFlag(scalar)
+  check_covariance(fullw, scalar)
   assertCount(iter, positive = TRUE)
   assertNumber(covmin, lower = 0, finite = TRUE)
   assertFlag(cv)
