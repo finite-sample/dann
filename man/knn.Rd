@@ -2,27 +2,26 @@
 % Please edit documentation in R/knn.R
 \name{knn}
 \alias{knn}
-\title{knn}
+\title{Classify new rows by nearest-neighbor vote}
 \usage{
 knn(train, test, cl, k = 1)
 }
 \arguments{
-\item{train}{matrix}
+\item{train}{Numeric training matrix or data frame.}
 
-\item{test}{test}
+\item{test}{Numeric test data in training column order.}
 
-\item{cl}{y}
+\item{cl}{Training labels, one per row.}
 
-\item{k}{number of clusters}
+\item{k}{Number of neighbors voting on each prediction.}
 }
 \value{
-result
+A vector of predicted class labels. Class vote ties are broken
+  at random. Equal distances at the neighborhood boundary favor earlier rows.
 }
 \description{
-K-nearest Neighbors
+Classify new rows by nearest-neighbor vote
 }
 \examples{
-\dontrun{
-knn(train, test, cl, k=2)
-}
+knn(matrix(1:4), matrix(1.2), c("a", "a", "b", "b"))
 }

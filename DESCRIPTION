@@ -1,12 +1,14 @@
 Package: dann
 Title: Discriminant Adaptive Nearest Neighbor Classification
-Version: 1.0.3.9000
+Version: 2.0.0
+Date: 2026-12-14
+Language: en-US
 Authors@R: c(person("Trevor", "Hastie", role = "aut"), person("Gaurav", "Sood", email = "gsood07@gmail.com", role = c("ctb", "cre")))
 Description: Implements Discriminant Adaptive Nearest Neighbor classification
     using Trevor Hastie's original Fortran implementation. DANN adapts the
-    distance metric based on local discriminant analysis to improve nearest
-    neighbor classification, particularly when classes have different
-    covariance structures or when irrelevant features are present.
+    distance metric based on local discriminant analysis. Fit a discriminant
+    subspace, inspect dimension selection, and estimate held-out error by
+    repeating the entire fitting procedure within each training split.
 URL: https://github.com/finite-sample/dann, https://finite-sample.github.io/dann/
 BugReports: https://github.com/finite-sample/dann/issues
 Config/Needs/website: pkgdown

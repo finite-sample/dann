@@ -1,4 +1,17 @@
-# dann 1.0.3.9000 (development version)
+# dann 2.0.0
+
+* Estimate held-out prediction error with `cv_dann_subspace()`. Each training
+  split repeats scaling, projection and dimension selection. The tables in
+  `summary(fit)` remain training diagnostics.
+* Each epsilon column now agrees with fitting that classifier separately,
+  including after multiple metric updates. A large first epsilon can no
+  longer cancel a smaller value in later columns.
+* Neighbor voting retains double precision and breaks ties uniformly among
+  leading classes. Exact distance ties can still depend on training order.
+  `knncv()` now requires k smaller than the training size.
+* Named predictors must match training order in `stand()`, `knn()` and DANN.
+  Standardization rejects constant predictors. See the README for migration.
+
 
 * Fit a subspace with `fit_dann_subspace()`, inspect each selection pass
   with `summary()`, and reuse the projection with `predict()`.

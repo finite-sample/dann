@@ -3,15 +3,15 @@ C Output from Public domain Ratfor, version 1.01
      *fullw,scalar, epsilon,neps,which,dist,covw,covmin,means,weight,uni
      *f,scratch)
       implicit double precision (a-h,o-z)
-      real unif(ntest)
+      real unif(ntest),tie_draw
       integer n, ntest, p, class, kmetric,kn, which(n), y(n),iter, neps,
      *predict(ntest,neps)
       double precision x(n,p), weight(n), means(class,p),
      *dist(max(n,p)),scratch(n+2*p*p+3*p),x0(p,*),covw(p,p)
-      double precision epsilon(neps), wmax,covmin, cvmax
+      double precision epsilon(neps), fit_eps,covmin, cvmax
       logical fullw,singul,cv,scalar
       test=0d0
-      cvmax=1d16
+      cvmax=sqrt(huge(1d0)/2d0)
       do23000 i=1,ntest
       if(cv)then
       itest=1
@@ -20,25 +20,25 @@ C Output from Public domain Ratfor, version 1.01
       itest=i
       icv=0 
       endif
-      call nndist(n,p,class,kmetric,x,x0(1,itest),icv,y,iter, fullw,scal
-     *ar,epsilon(1),which,dist,covw,covmin,means, weight,scratch,scratch
-     *(p+1),scratch(p*p+p+1), scratch(2*p*p+p+1))
       do23004 ieps=1,neps
-      if(ieps.gt.1)then
-      do23008 ii=1,n 
-      scratch(ii)=dsqrt(weight(ii)+ (epsilon(ieps)-epsilon(1))*dist(ii))
-23008 continue
-23009 continue
+C A single pass shares a neighborhood. Later passes depend on epsilon.
+      if(ieps.eq.1.or.iter.gt.1)then
+      fit_eps=epsilon(ieps)
+      if(iter.eq.1) fit_eps=0d0
+      call nndist(n,p,class,kmetric,x,x0(1,itest),icv,y,iter,
+     * fullw,scalar,fit_eps,which,dist,covw,covmin,means,
+     * weight,scratch,scratch(p+1),scratch(p*p+p+1),
+     * scratch(2*p*p+p+1))
+      endif
+      if(iter.eq.1)then
+      scratch(1:n)=sqrt(weight+epsilon(ieps)*dist(1:n))
       else
-      do23010 ii=1,n 
-      scratch(ii)=dsqrt(weight(ii)) 
-23010 continue
-23011 continue
+      scratch(1:n)=sqrt(weight)
       endif
-      if(cv)then
-      scratch(icv)=cvmax
-      endif
-      call knn(kn,n,1,1,scratch,y,test,predict(i,ieps),unif(i),d)
+      if(cv) scratch(icv)=cvmax
+C The voting routine updates its random draw when breaking ties.
+      tie_draw=unif(i)
+      call knn(kn,n,1,1,scratch,y,test,predict(i,ieps),tie_draw,d)
 23004 continue
 23005 continue
 23000 continue

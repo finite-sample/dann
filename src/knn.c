@@ -151,7 +151,7 @@
        neighbours for k >= 101 and a crash from k = 128. Sized from the actual
        arguments instead. R_alloc memory is released when knn_ returns to R. */
     integer *pos, *votes, nclass;
-    real *nndist;
+    doublereal *nndist;
 
     /* Parameter adjustments */
     --u;
@@ -176,7 +176,7 @@
 	nclass = 1;
     }
     pos = (integer *) R_alloc((size_t) *kn, sizeof(integer));
-    nndist = (real *) R_alloc((size_t) *kn, sizeof(real));
+    nndist = (doublereal *) R_alloc((size_t) *kn, sizeof(doublereal));
     votes = (integer *) R_alloc((size_t) (nclass + 1), sizeof(integer));
 
     i__1 = *nte;
@@ -246,6 +246,7 @@ L50:
 	l = 0;
 	for (j = 1; j <= nclass; ++j) {
 	    if (votes[j] > mm) {
+		ntie = 1;
 		mm = votes[j];
 		l = j;
 	    } else if (votes[j] == mm) {

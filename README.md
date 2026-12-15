@@ -3,30 +3,24 @@
 [![R-CMD-check](https://github.com/finite-sample/dann/actions/workflows/R-CMD-check.yml/badge.svg)](https://github.com/finite-sample/dann/actions/workflows/R-CMD-check.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
-Trevor Hastie's Original Fortran Implementation of Discriminant Adaptive Nearest Neighbors
-
-## What is DANN?
-
-Discriminant Adaptive Nearest Neighbor (DANN) classification improves on standard k-nearest neighbors by adapting the distance metric locally. Instead of using Euclidean distance (which treats all directions equally), DANN:
-
-1. Computes a local discriminant analysis around each query point
-2. Stretches the neighborhood along class boundaries
-3. Shrinks it in the direction orthogonal to boundaries
-
-This makes DANN particularly effective when classes have different covariance structures or when irrelevant features are present.
-
-## Why This Package?
-
-This package preserves **Trevor Hastie's original Fortran implementation** of DANN, converted from Ratfor. The Fortran backend provides computational efficiency for the core algorithm.
-
-**Note**: A different `dann` package exists on CRAN (by gmcmacran), which is an R/C++ reimplementation based on a Python port. This package uses Hastie's original code.
+This R package extends Trevor Hastie’s original Fortran implementation of
+discriminant adaptive nearest neighbors (DANN). For each query, DANN uses the
+nearby training labels to learn which directions help distinguish classes.
+It then selects neighbors under that local distance and lets them vote.
 
 ## Installation
 
+Install the GitHub release with an R-compatible Fortran compiler available.
+
 ```r
-# install.packages("devtools")
-devtools::install_github("soodoku/dann")
+# install.packages("remotes")
+remotes::install_github("finite-sample/dann", ref = remotes::github_release())
 ```
+
+The [CRAN package named dann](https://cran.r-project.org/package=dann)
+is a separate implementation. Use separate R libraries to compare the two.
+This package downweights observations farther from the query within the
+metric neighborhood. The CRAN implementation uses uniform weights.
 
 ## Quick Example
 
@@ -73,6 +67,33 @@ to `dannsub()`. Keep the same integer labels in both sets, including 0 and 1.
 `iter.sub` controls projection estimation. `iter` controls the local metric
 during DANN classification, both when selecting a dimension and when predicting.
 Both default to one iteration.
+
+## Estimate prediction error
+
+```r
+set.seed(42)
+assessment <- cv_dann_subspace(iris[, 1:4], as.integer(iris$Species))
+summary(assessment)
+assessment$error_rate
+```
+
+Each row is predicted once by a model that never saw that row during fitting
+or dimension selection. The error rate counts mistakes across all rows.
+Five folds cost five fits. Supply a vector of fold IDs to keep related
+observations together. Choose one epsilon in advance. If you tune settings
+using these results, reserve separate data for final evaluation.
+
+## Migrating to 2.0
+
+* Use integer class labels for DANN and the local distance functions.
+  Encode labels once before splitting the data.
+* For `nnsubspace()` and `nnsubmeans()`, use `cv = TRUE` to hold out each
+  row in turn. For `nndist()` and `nndist2()`, use `cv = 3` to hold out
+  row three, or pass an external `x0` with the default `cv = 0`.
+* Choose `fullw = TRUE` for a full covariance matrix or `scalar = TRUE` for
+  one common variance. Setting both raises an error.
+* Use `set.seed()` to reproduce class vote ties. Equal distances at a
+  neighborhood boundary can make predictions depend on row order.
 
 ## Key parameters for `dann()`
 
