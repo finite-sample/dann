@@ -11,7 +11,7 @@ test_that("knn works correctly", {
   x <- x[idx, ]
   y <- y[idx]
 
-  result <- knn(x[1:80, ], x[81:100, ], y[1:80], k = 3)
+  result <- predict(knn(x[1:80, ], y[1:80], k = 3), x[81:100, ])
   expect_length(result, 20)
   expect_true(all(result %in% 1:2))
   # With well-separated clusters, accuracy should be high
@@ -30,7 +30,17 @@ test_that("dann works with scalar covariance", {
   x <- x[idx, ]
   y <- y[idx]
 
-  result <- dann(x[1:80, ], x[81:100, ], y[1:80], k = 3, kmetric = 20, scalar = TRUE, iter = 1)
+  result <- predict(
+    dann(
+      x[1:80, ],
+      y[1:80],
+      k = 3,
+      metric_neighbors = 20,
+      covariance = "scalar",
+      iterations = 1
+    ),
+    x[81:100, ]
+  )
   expect_equal(nrow(result), 20)
   expect_true(all(result %in% 1:2))
   accuracy <- sum(result == y[81:100]) / 20
@@ -48,20 +58,29 @@ test_that("dann works with full covariance (triggers rs eigenvalue)", {
   x <- x[idx, ]
   y <- y[idx]
 
-  result <- dann(x[1:50, ], x[51:60, ], y[1:50], k = 5, kmetric = 15,
-                 fullw = TRUE, scalar = FALSE, iter = 1)
+  result <- predict(
+    dann(
+      x[1:50, ],
+      y[1:50],
+      k = 5,
+      metric_neighbors = 15,
+      covariance = "full",
+      iterations = 1
+    ),
+    x[51:60, ]
+  )
   expect_equal(nrow(result), 10)
   expect_true(all(result %in% 1:2))
 })
 
-test_that("knncv works", {
+test_that("loo_knn works", {
   set.seed(101)
   x1 <- matrix(rnorm(25 * 2, mean = 0, sd = 1), 25, 2)
   x2 <- matrix(rnorm(25 * 2, mean = 3, sd = 1), 25, 2)
   x <- rbind(x1, x2)
   y <- c(rep(1L, 25), rep(2L, 25))
 
-  result <- knncv(x, y, k = 5)
+  result <- loo_predict(knn(x, y, k = 5))
   expect_length(result, 50)
   expect_true(all(result %in% 1:2))
 })

@@ -4,24 +4,24 @@
 \alias{knn}
 \title{Classify new rows by nearest-neighbor vote}
 \usage{
-knn(train, test, cl, k = 1)
+knn(x, y, k = 5)
 }
 \arguments{
-\item{train}{Numeric training matrix or data frame.}
+\item{x}{Numeric training matrix or data frame.}
 
-\item{test}{Numeric test data in training column order.}
-
-\item{cl}{Training labels, one per row.}
+\item{y}{Training labels, one per row.}
 
 \item{k}{Number of neighbors voting on each prediction.}
 }
 \value{
-A vector of predicted class labels. Class vote ties are broken
-  at random. Equal distances at the neighborhood boundary favor earlier rows.
+A classifier for use with [predict()] or [loo_predict()].
+  Class vote ties are broken at random. Equal distances at the
+  neighborhood boundary favor earlier rows.
 }
 \description{
 Classify new rows by nearest-neighbor vote
 }
 \examples{
-knn(matrix(1:4), matrix(1.2), c("a", "a", "b", "b"))
+fit <- knn(matrix(1:4), c("a", "a", "b", "b"), k = 1)
+predict(fit, matrix(1.2))
 }

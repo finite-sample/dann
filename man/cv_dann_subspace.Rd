@@ -9,11 +9,11 @@ cv_dann_subspace(
   y,
   folds = 5,
   k = 5,
-  kmetric = NULL,
+  metric_neighbors = NULL,
   epsilon = 1,
-  plus = 1,
-  iter = 1,
-  iter.sub = 1
+  extra_dimensions = 1,
+  iterations = 1,
+  projection_iterations = 1
 )
 }
 \arguments{
@@ -28,16 +28,16 @@ Supply identifiers to keep related observations together.}
 
 \item{k}{Number of neighbors for classification.}
 
-\item{kmetric}{Neighborhood size for estimating the metric, as in [dann()].
+\item{metric_neighbors}{Neighborhood size for estimating the metric, as in [dann()].
 Selection requires at most n - 1 neighbors. Prediction reuses this size.}
 
 \item{epsilon}{One nonnegative regularization value chosen before assessment.}
 
-\item{plus}{Extra dimensions retained between selection passes.}
+\item{extra_dimensions}{Extra dimensions retained between selection passes.}
 
-\item{iter}{Metric iterations per classification during selection and prediction.}
+\item{iterations}{Metric iterations per classification during selection and prediction.}
 
-\item{iter.sub}{Iterations for estimating each projection during selection.}
+\item{projection_iterations}{Iterations for estimating each projection during selection.}
 }
 \value{
 A dann_subspace_cv object with predictions and fold_id in input
@@ -49,7 +49,7 @@ A dann_subspace_cv object with predictions and fold_id in input
 \description{
 Each fold is held out before scaling, estimating directions or selecting
 a dimension. The remaining rows determine the fitted model, including
-the metric neighborhood when kmetric is NULL. Each row is predicted once.
+the metric neighborhood when metric_neighbors is NULL. Each row is predicted once.
 }
 \details{
 Each training split needs two classes, nonconstant predictors,

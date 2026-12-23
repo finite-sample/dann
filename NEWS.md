@@ -1,5 +1,37 @@
 # dann (development version)
 
+## Breaking API changes
+
+Fit with `dann(x, y)` or `knn(x, y)`, then call `predict(fit, newdata)`.
+Both classifiers default to five votes. Use `loo_predict(fit)` to exclude
+each training row in turn. Omitting new data no longer predicts at the origin.
+
+| Previous name | Current name |
+|---|---|
+| `knncv()` | `loo_predict(knn(x, y))` |
+| `stand()` | `standardize_predictors()` |
+| `nndist()` | `dann_distances()` |
+| `nndist2()` | `shrinking_dann_distances()` |
+| `nnsubspace()` | `average_dann_scatter()` |
+| `nnsubmeans()` | `dann_direction_endpoints()` |
+| `dannsub()` | `score_dann_subspace()` |
+| `dannsubauto()` | `fit_dann_subspace()` followed by `predict()` |
+| `testx`, `xnew`, `x0`, `xx` | `newdata` |
+| `ynew` | `new_labels` |
+| `kmetric`, `km`, metric-estimation `k` | `metric_neighbors` |
+| `ktarget` | `stop_neighbors` |
+| `fullw`, `scalar` | `covariance` with values `"diagonal"`, `"full"`, or `"scalar"` where supported |
+| `iter`, `iter.sub` | `iterations`, `projection_iterations` |
+| `plus`, `dims`, `scalex` | `extra_dimensions`, `dimensions`, `standardize` |
+| `covmin` | `variance_floor` |
+| logical `cv`, numeric `cv` | `loo_predict()` for classifiers, `leave_one_out` for scatter and directions, `exclude_row` for distances |
+
+Subspace scoring always uses the scalar projection. Its two fixed
+covariance flags have been removed. Refit saved subspace models before
+predicting because the stored settings use the new names.
+
+## Numerical changes
+
 * Use equal weights when every selected neighbor is at the cutoff. This
   prevents undefined distances from changing the predicted class.
 * `dann()` rejects `covmin = 0` to prevent division by zero when a

@@ -6,47 +6,40 @@
 \usage{
 dann(
   x,
-  testx = NULL,
   y,
   k = 5,
-  kmetric = NULL,
+  metric_neighbors = NULL,
   epsilon = 1,
-  fullw = FALSE,
-  scalar = FALSE,
-  iter = 1,
-  covmin = 1e-04,
-  cv = FALSE
+  covariance = "diagonal",
+  iterations = 1,
+  variance_floor = 1e-04
 )
 }
 \arguments{
 \item{x}{Numeric training matrix or data frame.}
 
-\item{testx}{Numeric matrix or data frame in training column order.
-Named columns must match. Defaults to one zero row.}
-
 \item{y}{Integer class labels, one per training row.}
 
 \item{k}{Number of neighbors for classification.}
 
-\item{kmetric}{Neighborhood for metric estimation. Defaults to the larger of
+\item{metric_neighbors}{Neighborhood for metric estimation. Defaults to the larger of
 50 and 20 percent of the rows (rounded), capped at the available rows
 (one fewer than the training size for leave-one-out classification).}
 
 \item{epsilon}{Nonnegative regularization values.}
 
-\item{fullw}{Use a full within-class covariance matrix.}
+\item{covariance}{Within-class covariance. Use "diagonal" for a variance
+per predictor, "scalar" for a common variance or "full" for correlations.}
 
-\item{scalar}{Use a scalar within-class covariance. Requires fullw = FALSE.}
+\item{iterations}{Number of metric iterations per classification.}
 
-\item{iter}{Number of metric iterations per classification.}
-
-\item{covmin}{Strictly positive lower bound for local variances and eigenvalues.}
-
-\item{cv}{If TRUE, classify each training row with that row left out.}
+\item{variance_floor}{Strictly positive lower bound for local variances and eigenvalues.}
 }
 \value{
-A matrix of predicted labels in the original coding, with one
-  column per epsilon and one row per query.
+A classifier holding the training data and settings. For each
+  new row, [predict()] learns a distance from nearby labeled rows and
+  chooses the voters from the entire training set. Use [loo_predict()]
+  to classify each training row with that row excluded.
 }
 \description{
 This R interface calls Trevor Hastie's original Fortran implementation.
@@ -56,5 +49,6 @@ equal weight for estimating the local metric.
 \examples{
 x <- as.matrix(iris[, 1:4])
 y <- as.integer(iris$Species)
-dann(x[-1, ], x[1, , drop = FALSE], y[-1], kmetric = 30)
+fit <- dann(x[-1, ], y[-1], metric_neighbors = 30)
+predict(fit, x[1, , drop = FALSE])
 }

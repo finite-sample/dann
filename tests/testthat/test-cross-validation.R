@@ -8,11 +8,11 @@ test_that("assessment matches refits on the complement of each unequal fold", {
     y,
     folds = groups,
     k = 3,
-    kmetric = 15,
+    metric_neighbors = 15,
     epsilon = 0.3,
-    iter = 2,
-    iter.sub = 2,
-    plus = 0
+    iterations = 2,
+    projection_iterations = 2,
+    extra_dimensions = 0
   )
   for (id in unique(groups)) {
     test <- groups == id
@@ -20,11 +20,11 @@ test_that("assessment matches refits on the complement of each unequal fold", {
       x[!test, ],
       y[!test],
       k = 3,
-      kmetric = 15,
+      metric_neighbors = 15,
       epsilon = 0.3,
-      iter = 2,
-      iter.sub = 2,
-      plus = 0
+      iterations = 2,
+      projection_iterations = 2,
+      extra_dimensions = 0
     )
     expect_equal(result$predictions[test], as.vector(predict(fit, x[test, ])))
     expect_equal(result$folds$dimension[result$folds$fold == id], fit$dimension)
@@ -41,11 +41,11 @@ test_that("assessment matches refits on the complement of each unequal fold", {
     changed,
     groups,
     k = 3,
-    kmetric = 15,
+    metric_neighbors = 15,
     epsilon = 0.3,
-    iter = 2,
-    iter.sub = 2,
-    plus = 0
+    iterations = 2,
+    projection_iterations = 2,
+    extra_dimensions = 0
   )
   expect_identical(
     result$predictions[groups == 10],
@@ -76,8 +76,8 @@ test_that("invalid assessment designs fail explicitly", {
   expect_error(cv_dann_subspace(x, y, rep(1, 150)), "fold")
   expect_error(cv_dann_subspace(x, y, y == 1), "fold")
   expect_error(
-    cv_dann_subspace(x, y, rep(1:2, each = 75), kmetric = 75),
-    "kmetric"
+    cv_dann_subspace(x, y, rep(1:2, each = 75), metric_neighbors = 75),
+    "metric_neighbors"
   )
   expect_error(cv_dann_subspace(x, y, epsilon = c(1, 2)), "epsilon")
   expect_error(cv_dann_subspace(x, y, as.integer(y == 1)), "class")

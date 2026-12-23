@@ -17,258 +17,89 @@ knitr::opts_chunk$set(
 )
 ```
 
-## dann: Discriminant Adaptive Nearest Neighbors
+## Learn a local distance
 
-Implements the method discussed in [this paper](https://web.stanford.edu/~hastie/Papers/dann_IEEE.pdf).
+Adapted from Trevor Hastie's examples for the
+[original DANN paper](https://hastie.su.domains/Papers/dann_IEEE.pdf).
+The two predictors share a random component. Class 2 shifts the first
+predictor by two units. Extra predictors contain independent noise.
 
-### Load the package
-
-```{r load-package}
+```{r simulate}
 library(dann)
-library(mda)
+set.seed(301)
+simulate_classes <- function(rows_per_class, noise_columns = 0) {
+  y <- rep(1:2, each = rows_per_class)
+  shared <- rnorm(length(y))
+  x <- cbind(shared + 2 * (y - 1), shared + rnorm(length(y)))
+  noise <- matrix(rnorm(length(y) * noise_columns), nrow = length(y))
+  list(x = cbind(x, noise), y = y)
+}
+
+train <- simulate_classes(200, 4)
+test <- simulate_classes(100, 4)
+scaled <- standardize_predictors(train$x, test$x)
+fit <- dann(scaled$x, train$y, metric_neighbors = 50,
+            covariance = "full", epsilon = c(0.1, 1))
+predictions <- predict(fit, scaled$newdata)
+colMeans(predictions != test$y)
+```
+
+Each column uses a different regularization value. If you choose a value
+by comparing these errors, evaluate that choice on a fresh sample.
+
+## Predict held-out rows
+
+The following examples reuse one procedure. The training rows determine
+the scaling and distance function. Only the test labels enter the error
+calculation after prediction.
+
+```{r datasets}
 data(dannt)
-```
-
-####  Generate some simulated data
-
-```{r genex1}
-gen.ex1 <-
-function(ntr=200, nte=1){
-
-	x1 <- rnorm(ntr)
-	x2 <- cbind(x1, x1+1.0*rnorm(ntr))
-	x3 <- rnorm(ntr)
-	x4 <- cbind(x3+2, x3+1.0*rnorm(ntr))
-	x  <- rbind(x2,x4)
-	y  <- c(rep(1L,ntr),rep(2L,ntr))
-
-	x1 <- rnorm(nte)
-	x2 <- cbind(x1, x1+1.0*rnorm(nte))
-	x3 <- rnorm(nte)
-	x4 <- cbind(x3+2, x3+1.0*rnorm(nte))
-	xx <- rbind(x2,x4)
-	yy <- c(rep(1L,nte),rep(2L,nte))
-
-	return(list(x=x, y=y, xx=xx, yy=yy))
+held_out_error <- function(x, y, newdata, new_labels, metric_neighbors = 50) {
+  scaled <- standardize_predictors(x, newdata)
+  fit <- dann(scaled$x, y, metric_neighbors = metric_neighbors)
+  predictions <- predict(fit, scaled$newdata)
+  stopifnot(nrow(predictions) == length(new_labels))
+  mean(predictions != new_labels)
 }
+held_out_error(glass.train$x, glass.train$y, glass.test$x, glass.test$y)
 ```
 
-```{r, ex1}
-ex1 <-
-function (fullw = FALSE, iter = 1) 
-{
-	n <- 200
-	nte <- 500
-	z <- gen.ex1(n/2, nte/2)		
-	x <- z$x
-	y <- z$y
-	xx <- z$xx
-	yy <- z$yy
-	junk <- stand(x, xx)
-	xs <- junk$x
-	xxs <- junk$xx
-	yhat2 <- rep(0, nte)
-	yhat3 <- yhat2
-	yhat1 <- knn(xs, xxs, y, 5)
-	k <- 0.25 * n
-	yhat3 <- dann(xs, xxs, y, kmet = k, epsilon = epsilon.list, 
-			fullw = fullw, iter = iter)
-	#jj <- dannsubauto(xs, xxs, y, kmetric = 50)
-	ju <- fda(y~xs)
-	yhat <- predict(ju, xxs)
-	#cat(c("2D, no noise", eps, diagW), fill = TRUE)
-	cat(c("lda", sum(yhat != yy)), fill = TRUE)
-	cat(c("5nn", sum(yhat1 != yy)), fill = TRUE)
-	#cat(c("dann sub auto", sum(jj != yy)), fill = TRUE)
-	apply(yhat3 != yy, 2, sum)
-	list(ex1.train = list(x = xs, y = y), ex1.test = list(x = xxs, y = yy))
-}
-```
-## Gen ex2
+### Sonar
 
-```{r genex2}
-gen.ex2 <-
-function(ntr, nte, nextra=0, delta=1)
-{
-	sigma <- 1
-	rho <- .7
-	k <- sqrt( 1/rho^2 -1)
-
-	x1 <- rnorm(ntr)
-	x2 <- cbind(x1, x1+k*rnorm(ntr))
-	x3 <- rnorm(ntr)
-	x4 <- cbind(x3+delta, x3+k*rnorm(ntr))
-	x <- rbind(x2,x4)
-	if(nextra>0) {x <- cbind(x,matrix(sigma*rnorm(nrow(x)*nextra),ncol=nextra) ) }
-	y <- c(rep(1L,ntr),rep(2L,ntr))
-
-	x1 <- rnorm(nte)
-	x2 <- cbind(x1, x1+k*rnorm(nte))
-	x3 <- rnorm(nte)
-	x4 <- cbind(x3+delta, x3+k*rnorm(nte))
-	xx <- rbind(x2,x4)
-	if(nextra>0){xx <- cbind(xx,matrix(sigma*rnorm(nrow(xx)*nextra),ncol=nextra) ) }
-	yy <- c(rep(1L,nte),rep(2L,nte))
-
-	return(list(x=x,y=y,xx=xx,yy=yy))
-}
-```
-
-```{r ex2}
-
-ex2 <-
-function (fullw = FALSE, covmin = 1e-04, iter = 1) 
-{
-	data(dannt)
-	n <- 200
-	nte <- 500
-	z <- gen.ex2(n/2, nte/2, nextra = 14, delta = 2) 	
-	x <- z$x
-	y <- z$y
-	xx <- z$xx
-	yy <- z$yy
-	junk <- stand(x, xx)
-	xs <- junk$x
-	xxs <- junk$xx
-	yhat2 <- rep(0, nte)
-	yhat3 <- yhat2
-	yhat1 <- knn(xs, xxs, y, 5)
-	k <- 0.25 * n
-	a <- dann(xs, xxs, y, kmet = k, epsilon = epsilon.list, fullw = fullw, 
-			covmin = covmin, iter = iter)
-	yhat3 <- a
-	ju <- fda(y~xs)
-	yhat <- predict(ju, xxs)
-	b <- fda(y~xs[, 1:2])
-	bb <- predict(b, xxs[, 1:2])
-	d <- knn(xs[, 1:2], xxs[, 1:2], y, 5)
-	cat(c("lda", sum(yhat != yy)), fill = TRUE)
-	cat(c("lda in 2d", sum(bb != yy)), fill = TRUE)
-	cat(c("5nn", sum(yhat1 != yy)), fill = TRUE)
-	cat(c("5nn in 2d", sum(d != yy)), fill = TRUE)
-	apply(yhat3 != yy, 2, sum)
-}
-```
-# Glass Data Example
-
-```{r glass}
-glass <-
-function (fullw = FALSE, iter = 1, kmet = 50) 
-{
-	data(dannt)
-	set.seed(301)
-    nte <- 96
-    xs <- glass.train$x
-    xxs <- glass.test$x
-    y <- glass.train$y
-    yy <- glass.test$y
-    yhat2 <- rep(0, nte)
-    yhat3 <- yhat2
-    yhat1 <- knn(xs, xxs, y, 5)
-    a <- dann(xs, xxs, y, kmet = kmet, epsilon = epsilon.list, fullw = fullw, iter = iter)
-    yhat2 <- a
-    ju <- fda(y ~ xs)
-    yhat <- predict(ju, xxs)
-    #cat(c("glass", eps, diagW), fill = TRUE)
-    cat(c("lda", sum(yhat != yy)), fill = TRUE)
-    cat(c("5nn", sum(yhat1 != yy)), fill = TRUE)
-    apply(yhat2 != yy, 2, sum)
-}
-```
-## Sonar Data Example
+Encode the class labels before splitting. Use the first 104 observations
+for training and predict the remaining 104.
 
 ```{r sonar}
-
-sonar <-
-function (fullw = FALSE, scalar = FALSE, iter = 1) 
-{
-	data(dannt)
-	sonar.train <- list(x=Sonar[1:104,1:60], g=Sonar[1:104,61])
-	sonar.test  <- list(x=Sonar[105:208,1:60], g = Sonar[105:208,61])
-	set.seed(301)
-	mm <- apply(sonar.train$x, 2, mean)
-	dd <- sqrt(apply(sonar.train$x, 2, var))
-	xs <- scale(sonar.train$x, mm, dd)
-	xxs <- scale(sonar.test$x, mm, dd)
-	y  <- sonar.train$g
-	yy <- sonar.test$g
-	yhat2 <- dann(xs, xxs, y, kmetric = 50, k = 5, epsilon = epsilon.list, 
-			fullw = fullw, scalar = scalar, iter = iter, cv = TRUE)
-	apply(yhat2 != yy, 2, sum)
-}
+train_rows <- 1:104
+labels <- as.integer(Sonar[, 61])
+held_out_error(
+  Sonar[train_rows, 1:60], labels[train_rows],
+  Sonar[-train_rows, 1:60], labels[-train_rows]
+)
 ```
 
-##	Vowel
+### Vowels
 
-```{r vowel}
+Use the original split and convert the first factor column to its
+zero-based numeric code.
 
-vowel <-
-function (fullw = FALSE, iter = 1) 
-{
-	data(dannt)
-	#attach(paste(.libPaths()[1], "dann/data/", "dann.RData", sep=""))
-	Vowel[,1] <- as.numeric(Vowel[,1]) -1
-	vowel.test <- Vowel
-	vowel.train <- Vowel[463:990,]
-	set.seed(301)
-	nte <- 462
-	x <- vowel.train[, 1:10]
-	y <- vowel.train[, 11]
-	xx <- vowel.test[1:nte, 1:10]
-	yy <- vowel.test[1:nte, 11]
-	junk <- stand(x, xx)
-	xs <- junk$x
-	xxs <- junk$xx
-	yhat2 <- rep(0, nte)
-	yhat3 <- yhat2
-	yhat4 <- yhat3
-	yhat5 <- yhat2
-	yhat1 <- knn(xs, xxs, y, 5)
-	a <- dann(xs, xxs, y, kmet = 100, epsilon = epsilon.list, fullw = fullw, iter = iter)
-	yhat3 <- a
-	ju <- fda(y ~ xs)
-	yhat <- predict(ju, xxs)
-	#cat(c("vowel", eps, diagW), fill = TRUE)
-	cat(c("lda", sum(yhat != yy)), fill = TRUE)
-	#cat(c("5nn", sum(yhat1 != yy)), fill = TRUE)
-	#detach(2)
-	apply(yhat3 != yy, 2, sum)
-}
+```{r vowels}
+predictors <- Vowel[, 1:10]
+predictors[, 1] <- as.integer(predictors[, 1]) - 1L
+labels <- as.integer(Vowel$Class)
+test_rows <- 1:462
+held_out_error(
+  predictors[-test_rows, ], labels[-test_rows],
+  predictors[test_rows, ], labels[test_rows],
+  metric_neighbors = 100
+)
 ```
 
-## Sph 
+### Spherical data
 
-```{r, eval=FALSE, sph}
-
-sph <-
-function (fullw = FALSE, iter = 1) 
-{
-	#list(c("#attach(\"dann.RData\")", "#attach(\"dann.RData\")"))
-	#attach(paste(.libPaths()[1], "dann/data/", "dann.RData", sep=""))
-	data(dannt)
-	set.seed(301)
-	nte <- 500
-	p <- 10
-	x 	<- sphdata.4$sph.tr[, 1:p]
-	y 	<- sphdata.4$sph.tr[, p + 1]
-	xx 	<- sphdata.4$sph.te[1:nte, 1:p]
-	yy 	<- sphdata.4$sph.te[1:nte, p + 1]
-	yhat2 <- rep(0, nte)
-	yhat3 <- yhat2
-	junk <- stand(x, xx)
-	xs <- junk$x
-	xxs <- junk$xx
-	yhat1 <- knn(xs, xxs, y, 5)
-	a <- dann(xs, xxs, y, kmet = 50, epsilon = epsilon.list, 
-			fullw = fullw, iter = iter)
-	yhat3 <- a
-	d <- knn(xs[, 1:4], xxs[, 1:4], y, 5)
-	ju <- fda(y ~ xs)
-	yhat <- predict(ju, xxs)
-	#cat(c("sphere", eps, diagW), fill = TRUE)
-	cat(c("lda", sum(yhat != yy)), fill = TRUE)
-	cat(c("5nn", sum(yhat1 != yy)), fill = TRUE)
-	cat(c("5nn/4", sum(d != yy)), fill = TRUE)
-	apply(yhat3 != yy, 2, sum)
-}
+```{r sphere}
+training <- sphdata.4$sph.tr
+testing <- sphdata.4$sph.te[1:500, ]
+held_out_error(training[, 1:10], training[, 11], testing[, 1:10], testing[, 11])
 ```

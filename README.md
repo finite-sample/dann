@@ -10,11 +10,11 @@ It then selects neighbors under that local distance and lets them vote.
 
 ## Installation
 
-Install the GitHub release with an R-compatible Fortran compiler available.
+The examples below use the development API. Install the branch with an
+R-compatible Fortran compiler available.
 
 ```r
-# install.packages("remotes")
-remotes::install_github("finite-sample/dann", ref = remotes::github_release())
+remotes::install_github("finite-sample/dann", ref = "refactor/consistent-r-api")
 ```
 
 The [CRAN package named dann](https://cran.r-project.org/package=dann)
@@ -22,28 +22,42 @@ is a separate implementation. Use separate R libraries to compare the two.
 This package downweights observations farther from the query within the
 metric neighborhood. The CRAN implementation uses uniform weights.
 
-## Quick Example
+## Predict new observations
+
+A fit stores the training rows, their labels and the settings. Each new
+point is the center of its own neighborhood. DANN first finds nearby rows
+using Euclidean distance. It gives closer rows more weight when learning
+which directions separate the classes. It then ranks **all** training
+rows by the adjusted distance to the same point. Even a row outside the
+initial neighborhood can vote.
 
 ```r
 library(dann)
-
-# Load included glass dataset
-data(dannt)
-
-# Standardize training and test data
-std <- stand(glass.train$x, glass.test$x)
-
-# Standard k-NN
-knn_pred <- knn(std$x, std$xx, glass.train$y, k = 5)
-knn_acc <- mean(knn_pred == glass.test$y)
-
-# DANN
-dann_pred <- dann(std$x, std$xx, glass.train$y, k = 5, kmetric = 50)
-dann_acc <- mean(dann_pred == glass.test$y)
-
-cat("5-NN accuracy:", round(knn_acc, 3), "\n")
-cat("DANN accuracy:", round(dann_acc, 3), "\n")
+set.seed(42)
+x <- as.matrix(iris[, 1:4])
+y <- as.integer(iris$Species)
+test <- c(1, 51, 101)
+scaled <- standardize_predictors(x[-test, ], x[test, ])
+fit <- dann(scaled$x, y[-test], k = 5, metric_neighbors = 30)
+predict(fit, scaled$newdata)
 ```
+
+Here 30 observations help estimate the local distance and five neighbors
+vote. The result has one row per query and one column per epsilon.
+Standardization uses only training statistics. It matters because the
+first neighborhood uses Euclidean distance in the supplied units.
+
+| Goal | Function |
+|---|---|
+| Fit a classifier | `dann(x, y)` or `knn(x, y)` |
+| Predict new rows | `predict(fit, newdata)` |
+| Predict each training row with that row excluded | `loo_predict(fit)` |
+| Inspect distances for one query | `dann_distances(x, y, newdata)` |
+| Reduce the neighborhood over successive updates | `shrinking_dann_distances(x, y, newdata, iterations = 3)` |
+| Inspect local directions | `average_dann_scatter()` and `dann_direction_endpoints()` |
+| Compare candidate dimensions | `score_dann_subspace()` |
+| Keep the projection for later predictions | `fit_dann_subspace()` and `predict()` |
+| Estimate error after dimension selection | `cv_dann_subspace()` |
 
 ## Inspect the selected subspace
 
@@ -54,17 +68,17 @@ original Fortran routines. Fit once and use the same projection for new rows.
 set.seed(1)
 x <- as.matrix(iris[, 1:4])
 train <- setdiff(seq_len(nrow(x)), c(1, 51, 101))
-fit <- fit_dann_subspace(x[train, ], as.integer(iris$Species[train]), kmetric = 30)
+fit <- fit_dann_subspace(x[train, ], as.integer(iris$Species[train]), metric_neighbors = 30)
 summary(fit)
 predict(fit, x[-train, ])
 ```
 
 Each row of a tuning table counts mistakes for one candidate dimension.
 The projection uses all training rows, so use separate test rows to measure
-prediction error. For a fixed set of dimensions, pass both `xnew` and `ynew`
-to `dannsub()`. Keep the same integer labels in both sets, including 0 and 1.
+prediction error. For a fixed set of dimensions, pass both `newdata` and `new_labels`
+to `score_dann_subspace()`. Keep the same integer labels in both sets, including 0 and 1.
 
-`iter.sub` controls projection estimation. `iter` controls the local metric
+`projection_iterations` controls projection estimation. `iterations` controls the local metric
 during DANN classification, both when selecting a dimension and when predicting.
 Both default to one iteration.
 
@@ -83,27 +97,27 @@ Five folds cost five fits. Supply a vector of fold IDs to keep related
 observations together. Choose one epsilon in advance. If you tune settings
 using these results, reserve separate data for final evaluation.
 
-## Migrating to 2.0
+## Choose the neighborhood and covariance
 
-* Use integer class labels for DANN and the local distance functions.
-  Encode labels once before splitting the data.
-* For `nnsubspace()` and `nnsubmeans()`, use `cv = TRUE` to hold out each
-  row in turn. For `nndist()` and `nndist2()`, use `cv = 3` to hold out
-  row three, or pass an external `x0` with the default `cv = 0`.
-* Choose `fullw = TRUE` for a full covariance matrix or `scalar = TRUE` for
-  one common variance. Setting both raises an error.
-* Use `set.seed()` to reproduce class vote ties. Equal distances at a
-  neighborhood boundary can make predictions depend on row order.
+| Argument to `dann()` | Default | Meaning |
+|---|---|---|
+| `k` | 5 | Number of votes |
+| `metric_neighbors` | Automatic | Larger of 50 and rounded 20% of training rows, capped at the available rows |
+| `epsilon` | 1 | Weight on within-class distance. Larger values reduce the influence of class separation. |
+| `covariance` | `"diagonal"` | One variance per predictor. Use `"scalar"` for a shared variance or `"full"` to include correlations. |
+| `iterations` | 1 | Number of times to learn the metric at each query |
+| `variance_floor` | 0.0001 | Smallest allowed variance or eigenvalue. Must be positive. |
 
-## Key parameters for `dann()`
+Use `dann_distances(x, y, exclude_row = 3)` to inspect one held-out row.
+Class vote ties use
+the random number generator. At equal distances the order of training rows
+can affect which observations vote.
 
-| Parameter | Description | Default |
-|-----------|-------------|---------|
-| `k` | Number of neighbors for final classification | 5 |
-| `kmetric` | Number of neighbors for computing the local metric | Larger of 50 and rounded 20% of training rows, capped at the available rows (n - 1 for leave-one-out DANN and automatic selection) |
-| `epsilon` | Softening parameter (larger = more regularization) | 1 |
-| `fullw` | Use full (non-diagonal) covariance matrix | FALSE |
-| `scalar` | Use scalar (isotropic) covariance | FALSE |
+## Updating calls from 2.0
+
+Pass training labels second and supply new rows to `predict()`. Use
+`metric_neighbors` wherever the old API used `kmetric`, `km`, or a
+distance routine's `k`. See `NEWS.md` for the full mapping.
 
 ## Authors
 

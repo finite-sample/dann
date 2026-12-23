@@ -1,70 +1,70 @@
 #' Classify new rows by nearest-neighbor vote
 #'
-#' @param train Numeric training matrix or data frame.
-#' @param test Numeric test data in training column order.
-#' @param cl Training labels, one per row.
+#' @param x Numeric training matrix or data frame.
+#' @param y Training labels, one per row.
 #' @param k Number of neighbors voting on each prediction.
-#' @return A vector of predicted class labels. Class vote ties are broken
-#'   at random. Equal distances at the neighborhood boundary favor earlier rows.
+#' @return A classifier for use with [predict()] or [loo_predict()].
+#'   Class vote ties are broken at random. Equal distances at the
+#'   neighborhood boundary favor earlier rows.
 #' @export
 #' @examples
-#' knn(matrix(1:4), matrix(1.2), c("a", "a", "b", "b"))
-knn <- function(train, test, cl, k = 1) {
-  train <- as.matrix(train)
+#' fit <- knn(matrix(1:4), c("a", "a", "b", "b"), k = 1)
+#' predict(fit, matrix(1.2))
+knn <- function(x, y, k = 5) {
+  x <- as.matrix(x)
 
   assertMatrix(
-    train,
+    x,
     mode = "numeric",
     any.missing = FALSE,
     min.rows = 1,
     min.cols = 1
   )
-  test <- query_matrix(test, ncol(train), colnames(train))
-  if (is.factor(cl) || is.character(cl)) {
-    assertVector(cl, len = nrow(train), any.missing = FALSE)
+  if (is.factor(y) || is.character(y)) {
+    assertVector(y, len = nrow(x), any.missing = FALSE)
   } else {
-    assertIntegerish(cl, len = nrow(train), any.missing = FALSE)
+    assertIntegerish(y, len = nrow(x), any.missing = FALSE)
   }
-  assertCount(k, positive = TRUE)
+  new_neighbor_fit("knn_fit", x, y, k)
+}
 
-  ntr <- as.integer(dim(train)[1])
-  nte <- as.integer(dim(test)[1])
-  p <- as.integer(dim(train)[2])
-
-  if (k > ntr) {
-    stop("k cannot exceed number of training observations")
+predict_knn <- function(object, newdata, leave_one_out) {
+  n <- nrow(object$x)
+  p <- ncol(object$x)
+  if (leave_one_out) {
+    out <- .Fortran(
+      "knncv",
+      n,
+      p,
+      object$x,
+      object$codes,
+      predictions = integer(n),
+      error = integer(1),
+      object$k,
+      as.single(runif(n)),
+      double(n),
+      PACKAGE = "dann"
+    )
+  } else {
+    queries <- nrow(newdata)
+    out <- .Fortran(
+      "knn",
+      object$k,
+      n,
+      queries,
+      p,
+      object$x,
+      object$codes,
+      newdata,
+      predictions = integer(queries),
+      as.single(runif(queries)),
+      double(queries),
+      PACKAGE = "dann"
+    )
   }
-
-  k <- as.integer(k)
-
-  # The native vote counts use consecutive class indices.
-  class_labels <- sort(unique(cl))
-  class_codes <- as.integer(factor(cl, levels = class_labels))
-
-  storage.mode(train) <- "double"
-  storage.mode(test) <- "double"
-
-  res <- integer(nte)
-  u <- as.single(runif(nte))
-  d <- double(nte)
-
-  out <- .Fortran(
-    "knn",
-    k,
-    ntr,
-    nte,
-    p,
-    train,
-    class_codes,
-    test,
-    res = res,
-    u,
-    d,
-    PACKAGE = "dann"
-  )
-  code <- out$res
-  code[code < 1L | code > length(class_labels)] <- NA_integer_
-  res <- class_labels[code]
-
-  res
+  predictions <- object$labels[out$predictions]
+  if (leave_one_out) {
+    attr(predictions, "error") <- out$error
+  }
+  predictions
 }

@@ -1,60 +1,3 @@
-check_covariance <- function(fullw, scalar) {
-  assertFlag(fullw)
-  assertFlag(scalar)
-  if (fullw && scalar) stop("fullw and scalar cannot both be TRUE")
-}
-
-epsilon_labels <- function(epsilon) {
-  labels <- as.character(epsilon)
-  if (length(unique(labels)) < length(unique(epsilon))) {
-    labels <- sprintf("%.17g", epsilon)
-  }
-  labels
-}
-
-training_matrix <- function(x) {
-  x <- as.matrix(x)
-  assertMatrix(
-    x,
-    mode = "numeric",
-    any.missing = FALSE,
-    min.rows = 2,
-    min.cols = 1
-  )
-  x
-}
-
-query_matrix <- function(x, p, predictor_names) {
-  x <- as.matrix(x)
-  assertMatrix(
-    x,
-    mode = "numeric",
-    any.missing = FALSE,
-    min.rows = 1,
-    ncols = p
-  )
-  if (
-    !is.null(predictor_names) &&
-      !is.null(colnames(x)) &&
-      !identical(predictor_names, colnames(x))
-  ) {
-    stop("Predictor names and order must match training data")
-  }
-  x
-}
-
-metric_size <- function(kmetric, n, leave_one_out = FALSE) {
-  available <- n - as.integer(leave_one_out)
-  if (is.null(kmetric)) {
-    return(min(available, max(50L, round(0.2 * n))))
-  }
-  assertCount(kmetric, positive = TRUE)
-  if (kmetric > available) {
-    stop("kmetric cannot exceed number of available observations")
-  }
-  as.integer(kmetric)
-}
-
 #' Classify observations using discriminant adaptive nearest neighbors
 #'
 #' This R interface calls Trevor Hastie's original Fortran implementation.
@@ -62,42 +5,38 @@ metric_size <- function(kmetric, n, leave_one_out = FALSE) {
 #' equal weight for estimating the local metric.
 #'
 #' @param x Numeric training matrix or data frame.
-#' @param testx Numeric matrix or data frame in training column order.
-#'   Named columns must match. Defaults to one zero row.
 #' @param y Integer class labels, one per training row.
 #' @param k Number of neighbors for classification.
-#' @param kmetric Neighborhood for metric estimation. Defaults to the larger of
+#' @param metric_neighbors Neighborhood for metric estimation. Defaults to the larger of
 #'   50 and 20 percent of the rows (rounded), capped at the available rows
 #'   (one fewer than the training size for leave-one-out classification).
 #' @param epsilon Nonnegative regularization values.
-#' @param fullw Use a full within-class covariance matrix.
-#' @param scalar Use a scalar within-class covariance. Requires fullw = FALSE.
-#' @param iter Number of metric iterations per classification.
-#' @param covmin Strictly positive lower bound for local variances and eigenvalues.
-#' @param cv If TRUE, classify each training row with that row left out.
-#' @return A matrix of predicted labels in the original coding, with one
-#'   column per epsilon and one row per query.
+#' @param covariance Within-class covariance. Use "diagonal" for a variance
+#'   per predictor, "scalar" for a common variance or "full" for correlations.
+#' @param iterations Number of metric iterations per classification.
+#' @param variance_floor Strictly positive lower bound for local variances and eigenvalues.
+#' @return A classifier holding the training data and settings. For each
+#'   new row, [predict()] learns a distance from nearby labeled rows and
+#'   chooses the voters from the entire training set. Use [loo_predict()]
+#'   to classify each training row with that row excluded.
 #' @export
 #' @examples
 #' x <- as.matrix(iris[, 1:4])
 #' y <- as.integer(iris$Species)
-#' dann(x[-1, ], x[1, , drop = FALSE], y[-1], kmetric = 30)
+#' fit <- dann(x[-1, ], y[-1], metric_neighbors = 30)
+#' predict(fit, x[1, , drop = FALSE])
 dann <- function(
   x,
-  testx = NULL,
   y,
   k = 5,
-  kmetric = NULL,
+  metric_neighbors = NULL,
   epsilon = 1,
-  fullw = FALSE,
-  scalar = FALSE,
-  iter = 1,
-  covmin = 1e-04,
-  cv = FALSE
+  covariance = "diagonal",
+  iterations = 1,
+  variance_floor = 1e-04
 ) {
   x <- training_matrix(x)
   assertIntegerish(y, len = nrow(x), any.missing = FALSE)
-  assertCount(k, positive = TRUE)
   assertNumeric(
     epsilon,
     lower = 0,
@@ -105,45 +44,48 @@ dann <- function(
     min.len = 1,
     any.missing = FALSE
   )
-  check_covariance(fullw, scalar)
-  assertCount(iter, positive = TRUE)
-  assertNumber(covmin, lower = 0, finite = TRUE)
-  if (covmin == 0) stop("covmin must be positive")
-  assertFlag(cv)
-
-  n <- nrow(x)
-  p <- ncol(x)
-
-  kmetric <- metric_size(kmetric, n, cv)
-
-  testx <- if (cv || is.null(testx)) {
-    matrix(0, nrow = 1, ncol = p)
-  } else {
-    query_matrix(testx, p, colnames(x))
+  validate_covariance(covariance)
+  assertCount(iterations, positive = TRUE)
+  assertNumber(variance_floor, lower = 0, finite = TRUE)
+  if (variance_floor == 0) {
+    stop("variance_floor must be positive")
   }
-
-  class_labels <- sort(unique(y))
-  n_classes <- length(class_labels)
-  if (n_classes < 2L) {
+  metric_size(metric_neighbors, nrow(x))
+  if (length(unique(y)) < 2L) {
     stop("y must have at least 2 classes")
   }
-  if (k > n - as.integer(cv)) {
-    stop("k cannot exceed number of available neighbors")
+  new_neighbor_fit(
+    "dann_fit",
+    x,
+    y,
+    k,
+    metric_neighbors = metric_neighbors,
+    epsilon = epsilon,
+    covariance = covariance,
+    iterations = iterations,
+    variance_floor = variance_floor
+  )
+}
+
+predict_dann <- function(object, newdata, leave_one_out) {
+  x <- object$x
+  n <- nrow(x)
+  p <- ncol(x)
+  metric_neighbors <- metric_size(object$metric_neighbors, n, leave_one_out)
+  class_labels <- object$labels
+  n_classes <- length(class_labels)
+  fullw <- object$covariance == "full"
+  epsilon <- as.double(object$epsilon)
+  if (leave_one_out) {
+    # The native routine fills this buffer with each held-out row.
+    newdata <- matrix(0, nrow = 1, ncol = p)
   }
-
-  # withmean.f indexes class arrays with these labels. Only consecutive
-  # indices are safe there. Restore the original values on return.
-  class_codes <- match(y, class_labels)
-
-  storage.mode(x) <- "double"
-  storage.mode(testx) <- "double"
-  storage.mode(epsilon) <- "double"
   n_epsilon <- as.integer(length(epsilon))
 
-  if (cv) {
+  if (leave_one_out) {
     n_queries <- as.integer(n)
   } else {
-    n_queries <- as.integer(nrow(testx))
+    n_queries <- as.integer(nrow(newdata))
   }
 
   predictions <- matrix(
@@ -158,23 +100,23 @@ dann <- function(
     n,
     p,
     x,
-    class_codes,
+    object$codes,
     n_classes,
-    t(testx),
-    as.logical(cv),
+    t(newdata),
+    as.logical(leave_one_out),
     n_queries,
     predictions = predictions,
-    as.integer(kmetric),
-    as.integer(k),
-    as.integer(iter),
+    as.integer(metric_neighbors),
+    object$k,
+    as.integer(object$iterations),
     as.logical(fullw),
-    as.logical(scalar),
+    object$covariance == "scalar",
     epsilon,
     n_epsilon,
     integer(n),
     double(max(n, p)),
     double(metric_workspace_size(p, fullw)),
-    as.double(covmin),
+    as.double(object$variance_floor),
     matrix(double(n_classes * p), nrow = n_classes, ncol = p),
     double(n),
     as.single(runif(n_queries)),

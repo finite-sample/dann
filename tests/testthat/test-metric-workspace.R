@@ -17,7 +17,12 @@ test_that("compact work arrays preserve the public distance results", {
     residuals <- lm.wfit(design, x, weights)$residuals
     variances <- colSums(as.matrix(residuals)^2 * weights) / sum(weights)
     for (scalar in c(TRUE, FALSE)) {
-      fit <- nndist(x, y, k = 9, scalar = scalar)
+      fit <- dann_distances(
+        x,
+        y,
+        metric_neighbors = 9,
+        covariance = if (scalar) "scalar" else "diagonal"
+      )
       expect_equal(dim(fit$covw), c(p, p))
       expect_equal(fit$covw, diag(diag(fit$covw), nrow = p))
       expect_equal(fit$vectors, numeric(p^2))
@@ -36,13 +41,30 @@ test_that("native scatter matches separate held-out neighborhood estimates", {
   y <- rep(c(2, 4, 7, 9), 5)
   for (full in c(FALSE, TRUE)) {
     expected <- lapply(seq_len(nrow(x)), function(i) {
-      fit <- nndist(x[-i, ], y[-i], x[i, ], k = 12, fullw = full,
-                    scalar = !full, iter = 2, epsilon = .4)
+      fit <- dann_distances(
+        x[-i, ],
+        y[-i],
+        x[i, ],
+        metric_neighbors = 12,
+        covariance = if (full) "full" else "scalar",
+        iterations = 2,
+        epsilon = .4
+      )
       crossprod(fit$means)
     })
     average <- Reduce("+", expected) / nrow(x)
     dimnames(average) <- list(colnames(x), colnames(x))
-    expect_equal(nnsubspace(x, y, k = 12, fullw = full, iter = 2,
-                            epsilon = .4, cv = TRUE), average)
+    expect_equal(
+      average_dann_scatter(
+        x,
+        y,
+        metric_neighbors = 12,
+        covariance = if (full) "full" else "scalar",
+        iterations = 2,
+        epsilon = .4,
+        leave_one_out = TRUE
+      ),
+      average
+    )
   }
 })

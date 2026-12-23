@@ -2,7 +2,7 @@
 #'
 #' Each fold is held out before scaling, estimating directions or selecting
 #' a dimension. The remaining rows determine the fitted model, including
-#' the metric neighborhood when kmetric is NULL. Each row is predicted once.
+#' the metric neighborhood when metric_neighbors is NULL. Each row is predicted once.
 #'
 #' @inheritParams fit_dann_subspace
 #' @param folds Number of folds (default 5) or an integer vector of fold
@@ -29,11 +29,11 @@ cv_dann_subspace <- function(
   y,
   folds = 5,
   k = 5,
-  kmetric = NULL,
+  metric_neighbors = NULL,
   epsilon = 1,
-  plus = 1,
-  iter = 1,
-  iter.sub = 1
+  extra_dimensions = 1,
+  iterations = 1,
+  projection_iterations = 1
 ) {
   x <- training_matrix(x)
   n <- nrow(x)
@@ -42,11 +42,11 @@ cv_dann_subspace <- function(
   fold_id <- assessment_folds(y, folds)
   settings <- list(
     k = k,
-    kmetric = kmetric,
+    metric_neighbors = metric_neighbors,
     epsilon = epsilon,
-    plus = plus,
-    iter = iter,
-    iter.sub = iter.sub
+    extra_dimensions = extra_dimensions,
+    iterations = iterations,
+    projection_iterations = projection_iterations
   )
   predictions <- numeric(n)
   ids <- sort(unique(fold_id))
@@ -73,7 +73,7 @@ cv_dann_subspace <- function(
       mistakes = sum(predictions[test] != y[test]),
       unseen = sum(!y[test] %in% training$y),
       dimension = fit$dimension,
-      kmetric = fit$kmetric
+      metric_neighbors = fit$metric_neighbors
     )
   }
   structure(

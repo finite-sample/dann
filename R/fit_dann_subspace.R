@@ -7,69 +7,41 @@
 #' (first minimum in column order). Prediction uses every supplied epsilon.
 #'
 #' @param x Numeric training matrix or data frame with nonconstant columns.
-#' @param testx,newdata Numeric matrix or data frame in training column order. When both
+#' @param newdata Numeric matrix or data frame in training column order. When both
 #'   matrices have column names, names and order must agree.
 #' @param y Integer class labels, one per training row.
 #' @param k Number of neighbors for classification.
-#' @param kmetric Neighborhood size for estimating the metric, as in [dann()].
+#' @param metric_neighbors Neighborhood size for estimating the metric, as in [dann()].
 #'   Selection requires at most n - 1 neighbors. Prediction reuses this size.
 #' @param epsilon Nonnegative regularization values.
-#' @param plus Extra dimensions retained between selection passes.
+#' @param extra_dimensions Extra dimensions retained between selection passes.
 #' @param trace Print the selection path.
 #' @param object A fitted model from fit_dann_subspace().
-#' @param iter Metric iterations per classification during selection and prediction.
-#' @param iter.sub Iterations for estimating each projection during selection.
+#' @param iterations Metric iterations per classification during selection and prediction.
+#' @param projection_iterations Iterations for estimating each projection during selection.
 #' @param ... Must be empty. Prediction reuses the fitted settings.
 #' @return fit_dann_subspace() returns a dann_subspace_fit containing input
 #'   standard deviations (no centering at prediction), the projection,
 #'   projected training data, labels, settings, selected dimension and
 #'   mistake counts by dimension (rows) and epsilon (columns) for each pass.
-#'   summary() omits training records. predict() and dannsubauto() return
+#'   summary() omits training records. predict() returns
 #'   a matrix of predicted labels with a column per epsilon.
 #' @examples
 #' x <- as.matrix(iris[, 1:4])
-#' fit <- fit_dann_subspace(x, as.integer(iris$Species), kmetric = 30)
+#' fit <- fit_dann_subspace(x, as.integer(iris$Species), metric_neighbors = 30)
 #' summary(fit)
 #' predict(fit, x[c(1, 51, 101), ])
-#' @export
-dannsubauto <- function(
-  x,
-  testx = matrix(double(ncol(x)), nrow = 1),
-  y,
-  k = 5,
-  kmetric = NULL,
-  epsilon = 1,
-  plus = 1,
-  trace = FALSE,
-  iter = 1,
-  iter.sub = 1
-) {
-  fit <- fit_dann_subspace(
-    x,
-    y,
-    k = k,
-    kmetric = kmetric,
-    epsilon = epsilon,
-    plus = plus,
-    trace = trace,
-    iter = iter,
-    iter.sub = iter.sub
-  )
-  stats::predict(fit, testx)
-}
-
-#' @rdname dannsubauto
 #' @export
 fit_dann_subspace <- function(
   x,
   y,
   k = 5,
-  kmetric = NULL,
+  metric_neighbors = NULL,
   epsilon = 1,
-  plus = 1,
+  extra_dimensions = 1,
   trace = FALSE,
-  iter = 1,
-  iter.sub = 1
+  iterations = 1,
+  projection_iterations = 1
 ) {
   x <- training_matrix(x)
   n <- nrow(x)
@@ -78,12 +50,12 @@ fit_dann_subspace <- function(
   if (length(unique(y)) < 2) {
     stop("y must have at least 2 classes")
   }
-  kmetric <- metric_size(kmetric, n, leave_one_out = TRUE)
+  metric_neighbors <- metric_size(metric_neighbors, n, leave_one_out = TRUE)
   assertCount(k, positive = TRUE)
   if (k >= n) {
     stop("Selection requires k < n")
   }
-  assertCount(plus)
+  assertCount(extra_dimensions)
   assertFlag(trace)
   assertNumeric(
     epsilon,
@@ -103,20 +75,20 @@ fit_dann_subspace <- function(
     if (trace) {
       cat("new dimension", ncol(x), "\n")
     }
-    candidate <- dannsub(
+    candidate <- score_dann_subspace(
       x,
       y,
-      km = kmetric,
+      metric_neighbors = metric_neighbors,
       k = k,
       epsilon = epsilon,
-      dims = seq_len(ncol(x)),
+      dimensions = seq_len(ncol(x)),
       method = "dann",
-      iter = iter,
-      iter.sub = iter.sub
+      iterations = iterations,
+      projection_iterations = projection_iterations
     )
     tuning_errors[[length(tuning_errors) + 1L]] <- candidate$errors
     selected_dimension <- minimum_cell(candidate$errors)[1]
-    retained_dimension <- min(selected_dimension + plus, ncol(x))
+    retained_dimension <- min(selected_dimension + extra_dimensions, ncol(x))
     step_projection <- candidate$vectors[,
       seq_len(retained_dimension),
       drop = FALSE
@@ -141,17 +113,17 @@ fit_dann_subspace <- function(
       training = x[, seq_len(selected_dimension), drop = FALSE],
       y = y,
       k = k,
-      kmetric = kmetric,
+      metric_neighbors = metric_neighbors,
       epsilon = epsilon,
-      plus = plus,
-      iter = iter,
-      iter.sub = iter.sub
+      extra_dimensions = extra_dimensions,
+      iterations = iterations,
+      projection_iterations = projection_iterations
     ),
     class = "dann_subspace_fit"
   )
 }
 
-#' @rdname dannsubauto
+#' @rdname fit_dann_subspace
 #' @importFrom stats predict
 #' @export
 predict.dann_subspace_fit <- function(object, newdata, ...) {
@@ -160,15 +132,15 @@ predict.dann_subspace_fit <- function(object, newdata, ...) {
   }
   newdata <- query_matrix(newdata, length(object$scale), names(object$scale))
   projected <- scale(newdata, FALSE, object$scale) %*% object$projection
-  dann(
+  classifier <- dann(
     object$training,
-    projected,
     object$y,
-    kmetric = object$kmetric,
+    metric_neighbors = object$metric_neighbors,
     k = object$k,
     epsilon = object$epsilon,
-    iter = object$iter
+    iterations = object$iterations
   )
+  predict(classifier, projected)
 }
 
 #' @export
@@ -177,11 +149,11 @@ summary.dann_subspace_fit <- function(object, ...) {
     "dimension",
     "errors",
     "k",
-    "kmetric",
+    "metric_neighbors",
     "epsilon",
-    "plus",
-    "iter",
-    "iter.sub"
+    "extra_dimensions",
+    "iterations",
+    "projection_iterations"
   )]
   structure(
     c(list(n = length(object$y), p = length(object$scale)), fields),
@@ -213,19 +185,19 @@ print.summary.dann_subspace_fit <- function(x, ...) {
   cat(
     "k =",
     x$k,
-    " kmetric =",
-    x$kmetric,
-    " plus =",
-    x$plus,
+    " metric_neighbors =",
+    x$metric_neighbors,
+    " extra_dimensions =",
+    x$extra_dimensions,
     " epsilon =",
     x$epsilon,
     "\n"
   )
   cat(
     "Projection iterations:",
-    x$iter.sub,
+    x$projection_iterations,
     " Classification iterations:",
-    x$iter,
+    x$iterations,
     "\n"
   )
   cat(

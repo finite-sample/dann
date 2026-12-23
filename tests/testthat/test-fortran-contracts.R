@@ -1,8 +1,8 @@
 ## Defects where R and the compiled code disagreed about sizes or argument
 ## lists. Each of these crashed or returned a value that was not a class.
 
-test_that("nndist2 returns, and computes the metric nndist computes", {
-  # withmean2 declared a `which` mapping in position 8 that nndist2 never
+test_that("shrinking_dann_distances returns, and computes the metric dann_distances computes", {
+  # withmean2 declared a `which` mapping in position 8 that shrinking_dann_distances never
   # passed, shifting every later argument: covw was reinterpreted as integer
   # subscripts and tmean got no argument at all. R aborted with a bus error.
   set.seed(11)
@@ -11,13 +11,27 @@ test_that("nndist2 returns, and computes the metric nndist computes", {
   x <- matrix(rnorm(n * p), n, p)
   y <- rep(1:2, length.out = n)
   x[y == 2, 1] <- x[y == 2, 1] + 2
-  x0 <- colMeans(x)
+  newdata <- colMeans(x)
 
-  for (km in c(20, 40, 60)) {
-    # ktarget < kmetric so the shrinking loop actually runs one pass; with
-    # ktarget >= kmetric the guard is false and nndist2 does nothing.
-    got <- nndist2(x, y, x0, kmetric = km, ktarget = 5, fullw = TRUE, iter = 1)
-    ref <- nndist(x, y, matrix(x0, 1), k = km, fullw = TRUE)
+  for (metric_neighbors in c(20, 40, 60)) {
+    # stop_neighbors < metric_neighbors so the shrinking loop actually runs one pass; with
+    # stop_neighbors >= metric_neighbors prevents shrinking.
+    got <- shrinking_dann_distances(
+      x,
+      y,
+      newdata,
+      metric_neighbors = metric_neighbors,
+      stop_neighbors = 5,
+      covariance = "full",
+      iterations = 1
+    )
+    ref <- dann_distances(
+      x,
+      y,
+      matrix(newdata, 1),
+      metric_neighbors = metric_neighbors,
+      covariance = "full"
+    )
     expect_true(all(is.finite(got$covw)))
     expect_equal(as.numeric(got$covw), as.numeric(ref$covw))
     expect_equal(as.numeric(got$means), as.numeric(ref$means))
@@ -26,7 +40,7 @@ test_that("nndist2 returns, and computes the metric nndist computes", {
 
 test_that("knn is correct for k past the old fixed buffer sizes", {
   skip_if_not_installed("class")
-  # pos[50] and nndist[100] were fixed-size while k was checked only against
+  # pos[50] and dann_distances[100] were fixed-size while k was checked only against
   # the row count: k >= 101 returned wrong neighbors and a label of 0, and
   # k = 128 aborted R.
   set.seed(7)
@@ -41,7 +55,7 @@ test_that("knn is correct for k past the old fixed buffer sizes", {
   xte <- x[251:300, ]
 
   for (kk in c(5, 49, 51, 101, 150, 249)) {
-    got <- knn(xtr, xte, ytr, k = kk)
+    got <- predict(knn(xtr, ytr, k = kk), xte)
     expect_true(all(got %in% c(1L, 2L)), info = paste("k =", kk))
     ref <- class::knn(xtr, xte, factor(ytr), k = kk)
     expect_equal(as.character(got), as.character(ref), info = paste("k =", kk))
@@ -56,7 +70,7 @@ test_that("knn survives a k that used to abort R", {
   )
   ytr <- c(rep(1L, 130), rep(2L, 70))
   for (kk in 121:130) {
-    expect_true(knn(xtr, matrix(0, 1, 2), ytr, k = kk) %in% c(1L, 2L))
+    expect_true(predict(knn(xtr, ytr, k = kk), matrix(0, 1, 2)) %in% c(1L, 2L))
   }
 })
 
@@ -83,13 +97,13 @@ test_that("minimum_cell locates the minimum, including in the last row", {
   }
 })
 
-test_that("dann's own default kmetric passes its own assertion", {
-  # kmetric defaulted to max(50, 0.2 * n), a non-integer double for every n
+test_that("dann's own default metric_neighbors passes its own assertion", {
+  # metric_neighbors defaulted to max(50, 0.2 * n), a non-integer double for every n
   # that is not a multiple of 5, which assertCount() then rejected.
   for (n in c(250, 251, 252, 255, 260, 999)) {
     x <- matrix(rnorm(n * 2), n, 2)
     y <- rep(1:2, length.out = n)
-    expect_no_error(dann(x, x[1:2, ], y, k = 5))
+    expect_no_error(predict(dann(x, y, k = 5), x[1:2, ]))
   }
 })
 
@@ -101,15 +115,23 @@ test_that("more columns than rows does not abort R", {
   x <- matrix(rnorm(15), 3, 5)
   y <- c(1L, 1L, 2L)
 
-  got <- nndist(x, y, matrix(colMeans(x), 1), k = 2)
+  got <- dann_distances(x, y, matrix(colMeans(x), 1), metric_neighbors = 2)
   expect_length(got$dist, 3L)
   expect_true(all(is.finite(got$dist)))
 
-  got2 <- nndist2(x, y, kmetric = 2, ktarget = 1)
+  got2 <- shrinking_dann_distances(
+    x,
+    y,
+    metric_neighbors = 2,
+    stop_neighbors = 1
+  )
   expect_length(got2$dist, 3L)
 
   # The ordinary p < n case is unaffected.
   xw <- matrix(rnorm(200), 50, 4)
   yw <- rep(1:2, 25)
-  expect_length(nndist(xw, yw, matrix(colMeans(xw), 1), k = 20)$dist, 50L)
+  expect_length(
+    dann_distances(xw, yw, matrix(colMeans(xw), 1), metric_neighbors = 20)$dist,
+    50L
+  )
 })

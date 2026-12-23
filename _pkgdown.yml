@@ -19,21 +19,21 @@ reference:
     contents:
       - dann
       - knn
-      - knncv
+      - loo_predict
   - title: "Subspace Methods"
     desc: "Subspace-based DANN variants"
     contents:
-      - dannsub
-      - dannsubauto
+      - score_dann_subspace
+      - fit_dann_subspace
       - cv_dann_subspace
-      - nnsubspace
-      - nnsubmeans
+      - average_dann_scatter
+      - dann_direction_endpoints
   - title: "Utilities"
     desc: "Helper functions"
     contents:
-      - stand
-      - nndist
-      - nndist2
+      - standardize_predictors
+      - dann_distances
+      - shrinking_dann_distances
   - title: "Datasets"
     desc: "Example datasets"
     contents:

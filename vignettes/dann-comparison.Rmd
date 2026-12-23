@@ -16,7 +16,7 @@ knitr::opts_chunk$set(
 
 ## Introduction
 
-Discriminant Adaptive Nearest Neighbor (DANN) classification is an enhancement of standard k-nearest neighbors (kNN) that adapts the distance metric based on local class structure. This vignette demonstrates when and why DANN outperforms standard kNN.
+Discriminant Adaptive Nearest Neighbor (DANN) classification is an enhancement of standard k-nearest neighbors (kNN) that adapts the distance metric based on local class structure. These examples compare the two methods on the same observations.
 
 ## The Key Idea
 
@@ -70,11 +70,12 @@ y_train <- y[train_idx]
 y_test <- y[test_idx]
 
 # Standardize
-std <- stand(x_train, x_test)
+std <- standardize_predictors(x_train, x_test)
 
 # Compare methods
-knn_pred <- knn(std$x, std$xx, y_train, k = 5)
-dann_pred <- dann(std$x, std$xx, y_train, k = 5, kmetric = 40, fullw = TRUE)
+knn_pred <- predict(knn(std$x, y_train, k = 5), std$newdata)
+fit <- dann(std$x, y_train, k = 5, metric_neighbors = 40, covariance = "full")
+dann_pred <- predict(fit, std$newdata)
 
 knn_acc <- mean(knn_pred == y_test)
 dann_acc <- mean(dann_pred == y_test)
@@ -114,11 +115,12 @@ train_idx <- 1:240
 test_idx <- 241:300
 
 # Standardize
-std <- stand(x[train_idx, ], x[test_idx, ])
+std <- standardize_predictors(x[train_idx, ], x[test_idx, ])
 
 # Compare
-knn_pred <- knn(std$x, std$xx, y[train_idx], k = 5)
-dann_pred <- dann(std$x, std$xx, y[train_idx], k = 5, kmetric = 40, fullw = TRUE)
+knn_pred <- predict(knn(std$x, y[train_idx], k = 5), std$newdata)
+fit <- dann(std$x, y[train_idx], k = 5, metric_neighbors = 40, covariance = "full")
+dann_pred <- predict(fit, std$newdata)
 
 knn_acc <- mean(knn_pred == y[test_idx])
 dann_acc <- mean(dann_pred == y[test_idx])
@@ -138,11 +140,12 @@ The package includes the glass identification dataset:
 data(dannt)
 
 # Standardize
-std <- stand(glass.train$x, glass.test$x)
+std <- standardize_predictors(glass.train$x, glass.test$x)
 
 # Methods
-knn_pred <- knn(std$x, std$xx, glass.train$y, k = 5)
-dann_pred <- dann(std$x, std$xx, glass.train$y, k = 5, kmetric = 50)
+knn_pred <- predict(knn(std$x, glass.train$y, k = 5), std$newdata)
+fit <- dann(std$x, glass.train$y, k = 5, metric_neighbors = 50)
+dann_pred <- predict(fit, std$newdata)
 
 knn_errors <- sum(knn_pred != glass.test$y)
 dann_errors <- sum(dann_pred != glass.test$y)
@@ -156,12 +159,12 @@ cat("DANN errors: ", dann_errors, " (", round(100 * dann_errors / n_test, 1), "%
 
 ## Parameters
 
-### k and kmetric
+### k and metric_neighbors
 
 - `k`: Number of neighbors for the final classification vote (default: 5)
-- `kmetric`: Number of neighbors used to estimate the local covariance/metric (default: 50 or 20% of n)
+- `metric_neighbors`: Number of neighbors used to estimate the local covariance/metric (default: 50 or 20% of n)
 
-A larger `kmetric` gives a smoother metric estimate but may miss local structure.
+A larger `metric_neighbors` gives a smoother metric estimate but may miss local structure.
 
 ### epsilon
 
@@ -169,11 +172,12 @@ The softening parameter controls how much the metric adapts:
 
 ```{r epsilon-example}
 data(dannt)
-std <- stand(glass.train$x, glass.test$x)
+std <- standardize_predictors(glass.train$x, glass.test$x)
 
 # Try different epsilon values
 epsilons <- c(0.1, 1, 10)
-results <- dann(std$x, std$xx, glass.train$y, k = 5, kmetric = 50, epsilon = epsilons)
+fit <- dann(std$x, glass.train$y, k = 5, metric_neighbors = 50, epsilon = epsilons)
+results <- predict(fit, std$newdata)
 
 for (i in seq_along(epsilons)) {
   errors <- sum(results[, i] != glass.test$y)
@@ -182,13 +186,13 @@ for (i in seq_along(epsilons)) {
 ```
 
 - Small epsilon: more adaptation (metric changes more based on local structure)
-- Large epsilon: less adaptation (closer to standard Euclidean metric)
+- Large epsilon gives more weight to within-class distance.
 
-### fullw and scalar
+### Choose the covariance structure
 
-- `fullw = FALSE` (default): Use diagonal covariance (faster, often sufficient)
-- `fullw = TRUE`: Use full covariance matrix (captures correlations between features)
-- `scalar = TRUE`: Use scalar (isotropic) covariance (simplest, like weighted Euclidean)
+- `covariance = "diagonal"` (default): Use diagonal covariance (faster, often sufficient)
+- `covariance = "full"`: Use full covariance matrix (captures correlations between features)
+- `covariance = "scalar"`: Use scalar (isotropic) covariance (simplest, like weighted Euclidean)
 
 ## References
 
