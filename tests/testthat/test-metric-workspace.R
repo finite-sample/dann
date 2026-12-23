@@ -9,13 +9,22 @@ test_that("compact work arrays preserve the public distance results", {
   for (p in c(1, 16)) {
     x <- matrix(rnorm(12 * p), 12, p)
     y <- rep(c(-1, 2, 7), 4)
+    centered <- sweep(x, 2, colMeans(x))
+    distance <- sqrt(rowSums(centered^2))
+    radius <- sort(distance)[9]
+    weights <- pmax(0, 1 - (distance / radius)^3)^3
+    design <- model.matrix(~ 0 + factor(y))
+    residuals <- lm.wfit(design, x, weights)$residuals
+    variances <- colSums(as.matrix(residuals)^2 * weights) / sum(weights)
     for (scalar in c(TRUE, FALSE)) {
       fit <- nndist(x, y, k = 9, scalar = scalar)
       expect_equal(dim(fit$covw), c(p, p))
       expect_equal(fit$covw, diag(diag(fit$covw), nrow = p))
       expect_equal(fit$vectors, numeric(p^2))
-      centered <- sweep(x, 2, colMeans(x))
-      expected <- rowSums(sweep(centered^2, 2, diag(fit$covw), "/"))
+      expected_variance <- if (scalar) rep(mean(variances), p) else variances
+      expected_variance <- pmax(1e-4, expected_variance)
+      expect_equal(diag(fit$covw), expected_variance)
+      expected <- rowSums(sweep(centered^2, 2, expected_variance, "/"))
       expect_equal(fit$dist, expected)
     }
   }
