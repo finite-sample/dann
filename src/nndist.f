@@ -3,12 +3,14 @@ C Output from Public domain Ratfor, version 1.01
      *silon,which, dist,covw,covmin,means,weight,values,vectors,scramat,
      *scratch)
       implicit double precision (a-h,o-z)
+      logical fullw,singul,scalar
       integer n, p, class, kmetric, which(n), y(n), iter, neps, cv
       double precision x(n,p), weight(n), means(class,p),dist(n),x0(p),c
-     *ovw(p,p), values(p),vectors(p,p),scramat(p,p),scratch(*)
+     *ovw(p,merge(p,1,fullw)),values(p),scratch(n+2*p)
+      double precision vectors(p,merge(p,1,fullw)),
+     *scramat(p,merge(p,1,fullw))
       double precision epsilon, wmax ,cvmax
       integer niter,k
-      logical fullw,singul,scalar
       double precision covmin
       cvmax=huge(1d0)
       if(cv.gt.0)then
@@ -54,8 +56,8 @@ C Recomputed distances reset the held-out row to zero each pass.
       endif
       if(.not.fullw)then
       do23024 j=1,p
-      if(covw(j,j).lt.covmin)then
-      covw(j,j)=covmin
+      if(covw(j,1).lt.covmin)then
+      covw(j,1)=covmin
       endif
 23024 continue
 23025 continue
@@ -63,7 +65,7 @@ C Recomputed distances reset the held-out row to zero each pass.
       dist(i)=0d0
 
       do23030 j=1,p
-      dist(i)=dist(i)+ ((x(i,j)-x0(j))**2)/covw(j,j)
+      dist(i)=dist(i)+ ((x(i,j)-x0(j))**2)/covw(j,1)
 23030 continue
 23031 continue
       do23032 k=1,class
@@ -71,7 +73,7 @@ C Recomputed distances reset the held-out row to zero each pass.
 23032 continue
 23033 continue
       do23034 j=1,p
-      dd=(x(i,j)-x0(j))/covw(j,j)
+      dd=(x(i,j)-x0(j))/covw(j,1)
       do23036 k=1,class
       scratch(k)=scratch(k)+means(k,j)*dd
 23036 continue

@@ -1,3 +1,13 @@
+# The diagonal and scalar paths use one column per work array. Only the
+# full covariance path needs eigenvectors and an inverse covariance matrix.
+metric_workspace_size <- function(p, fullw) {
+  if (fullw) p^2 else p
+}
+
+allocate_metric_scratch <- function(n, p, fullw) {
+  double(n + 3 * p + 2 * metric_workspace_size(p, fullw))
+}
+
 distance_inputs <- function(x, y, x0, cv, epsilon, fullw, scalar, iter) {
   x <- training_matrix(x)
   n <- nrow(x)
@@ -75,19 +85,23 @@ nndist <- function(
   cv = 0
 ) {
   inputs <- distance_inputs(x, y, x0, cv, epsilon, fullw, scalar, iter)
-  fixed_distances(inputs, k, epsilon, fullw, scalar, iter, cv)
+  result <- fixed_distances(inputs, k, epsilon, fullw, scalar, iter, cv)
+  p <- ncol(inputs$x)
+  if (fullw) {
+    dim(result$covw) <- c(p, p)
+  } else {
+    # Preserve the public matrix and the two zero-filled native work arrays.
+    result$covw <- diag(result$covw, nrow = p)
+    result$vectors <- result[[21L]] <- double(p^2)
+  }
+  result
 }
 
 fixed_distances <- function(inputs, k, epsilon, fullw, scalar, iter, cv) {
   n <- nrow(inputs$x)
   p <- ncol(inputs$x)
-  if (is.null(k)) {
-    k <- n %/% 2L
-  }
-  assertCount(k, positive = TRUE)
-  if (k > n - (cv > 0)) {
-    stop("k exceeds the available rows")
-  }
+  k <- validate_distance_neighbors(k, n, cv)
+  workspace_size <- metric_workspace_size(p, fullw)
   # withmean uses the distance buffer for p column means before writing n distances.
   result <- .Fortran(
     "nndist",
@@ -105,16 +119,27 @@ fixed_distances <- function(inputs, k, epsilon, fullw, scalar, iter, cv) {
     epsilon = as.double(epsilon),
     which = integer(n),
     dist = double(max(n, p)),
-    covw = matrix(double(p^2), p, p),
+    covw = double(workspace_size),
     covmin = as.double(1e-04),
     means = matrix(double(inputs$n_classes * p), inputs$n_classes, p),
     weight = double(n),
     values = double(p),
-    vectors = double(p * p),
-    double(p * p),
+    vectors = double(workspace_size),
+    double(workspace_size),
     double(n + 2 * p),
     PACKAGE = "dann"
   )
   result$dist <- result$dist[seq_len(n)]
   result
+}
+
+validate_distance_neighbors <- function(k, n, cv) {
+  if (is.null(k)) {
+    k <- n %/% 2L
+  }
+  assertCount(k, positive = TRUE)
+  if (k > n - (cv > 0)) {
+    stop("k exceeds the available rows")
+  }
+  as.integer(k)
 }

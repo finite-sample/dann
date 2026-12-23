@@ -1,3 +1,10 @@
+# dann (development version)
+
+* Diagonal and scalar classifiers use one variance per predictor. The
+  classifier now reserves square work arrays only for full covariance.
+* `nnsubspace()` and `dannsub()` share one native loop that accumulates
+  between-class scatter across neighborhoods.
+
 # dann 2.0.0
 
 * Estimate held-out prediction error with `cv_dann_subspace()`. Each training

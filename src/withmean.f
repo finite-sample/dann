@@ -2,10 +2,10 @@ C Output from Public domain Ratfor, version 1.01
       subroutine withmean(n,p,class,x,y,k,weight,which,covw,fullw,
      *scalar,singul,means,sumw,tmean)
       implicit double precision (a-h,o-z)
+      logical singul,fullw,scalar
       integer n, p, class, k, which(k), y(n)
       double precision x(n,p), weight(k), means(class,p), sumw(class),
-     *tmean(p), covw(p,p)
-      logical singul,fullw,scalar
+     *tmean(p), covw(p,merge(p,1,fullw))
       do23000 ic=1,class
       do23002 ip=1,p
       means(ic,ip)=0d0
@@ -71,12 +71,12 @@ C Output from Public domain Ratfor, version 1.01
 23027 continue
       else
       do23032 ip1=1,p
-      ip2=ip1
-      covw(ip1,ip2)=0d0
+C Only the first column is allocated for diagonal and scalar fits.
+      covw(ip1,1)=0d0
       do23034 i=1,k
       ii=which(i)
-      covw(ip1,ip2) =covw(ip1,ip2) +weight(i)*(x(ii,ip1)-means(y(ii),ip1
-     *))*(x(ii,ip2)-means(y(ii),ip2))/tsumw
+      delta=x(ii,ip1)-means(y(ii),ip1)
+      covw(ip1,1)=covw(ip1,1)+weight(i)*delta*delta/tsumw
 23034 continue
 23035 continue
 23032 continue
@@ -85,12 +85,12 @@ C Output from Public domain Ratfor, version 1.01
       if(scalar)then
       ss=0d0
       do23038 j=1,p
-      ss=ss+covw(j,j)
+      ss=ss+covw(j,1)
 23038 continue
 23039 continue
       ss=ss/dble(p)
       do23040 j=1,p
-      covw(j,j)=ss
+      covw(j,1)=ss
 23040 continue
 23041 continue
       endif

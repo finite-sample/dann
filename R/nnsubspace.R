@@ -30,26 +30,30 @@ nnsubspace <- function(
   cv = FALSE
 ) {
   x <- training_matrix(x)
-  local_between <- between_estimator(x, y, k, epsilon, fullw, iter, cv)
-  between <- matrix(0, ncol(x), ncol(x))
-  for (i in seq_len(nrow(x))) {
-    between <- between + local_between(i)
-  }
+  assertFlag(cv)
+  inputs <- distance_inputs(x, y, NULL, 0L, epsilon, fullw, !fullw, iter)
+  k <- validate_distance_neighbors(k, nrow(x), cv)
+  between <- average_between_scatter(
+    inputs$x, inputs$codes, inputs$n_classes, k, epsilon, fullw, iter, cv
+  )
   if (!is.null(colnames(x))) {
     dimnames(between) <- list(colnames(x), colnames(x))
   }
-  between / nrow(x)
+  between
 }
 
-between_estimator <- function(x, y, k, epsilon, fullw, iter, cv) {
-  assertFlag(cv)
-  inputs <- distance_inputs(x, y, NULL, 0L, epsilon, fullw, !fullw, iter)
-  # All queries share the same training matrix and class coding.
-  function(i) {
-    query <- inputs
-    query$query <- inputs$x[i, , drop = FALSE]
-    index <- if (cv) i else 0L
-    distances <- fixed_distances(query, k, epsilon, fullw, !fullw, iter, index)
-    crossprod(distances$means)
-  }
+average_between_scatter <- function(x, codes, n_classes, k, epsilon,
+                                    fullw, iter, cv) {
+  n <- nrow(x)
+  p <- ncol(x)
+  .Fortran(
+    "dannsub",
+    n, p, x, codes, as.integer(n_classes), double(p),
+    as.integer(k), as.integer(iter), fullw, !fullw, as.double(epsilon),
+    integer(n), double(max(n, p)), double(metric_workspace_size(p, fullw)),
+    1e-04, double(n_classes * p), double(n),
+    between = matrix(0, p, p),
+    allocate_metric_scratch(n, p, fullw), cv,
+    PACKAGE = "dann"
+  )$between
 }

@@ -24,7 +24,7 @@ extern void F77_NAME(dann)(void *, void *, void *, void *, void *, void *,
 extern void F77_NAME(dannsub)(void *, void *, void *, void *, void *, void *,
                               void *, void *, void *, void *, void *, void *,
                               void *, void *, void *, void *, void *, void *,
-                              void *);
+                              void *, void *);
 extern void F77_NAME(knn)(void *, void *, void *, void *, void *, void *,
                           void *, void *, void *, void *);
 extern void F77_NAME(knncv)(void *, void *, void *, void *, void *, void *,
@@ -40,7 +40,7 @@ extern void F77_NAME(nndist2)(void *, void *, void *, void *, void *, void *,
 
 static const R_FortranMethodDef FortranEntries[] = {
     {"dann",    (DL_FUNC) &F77_NAME(dann),    24},
-    {"dannsub", (DL_FUNC) &F77_NAME(dannsub), 19},
+    {"dannsub", (DL_FUNC) &F77_NAME(dannsub), 20},
     {"knn",     (DL_FUNC) &F77_NAME(knn),     10},
     {"knncv",   (DL_FUNC) &F77_NAME(knncv),    9},
     {"nndist",  (DL_FUNC) &F77_NAME(nndist),  22},

@@ -3,13 +3,17 @@ C Output from Public domain Ratfor, version 1.01
      *fullw,scalar, epsilon,neps,which,dist,covw,covmin,means,weight,uni
      *f,scratch)
       implicit double precision (a-h,o-z)
+      logical fullw,singul,cv,scalar
       real unif(ntest),tie_draw
       integer n, ntest, p, class, kmetric,kn, which(n), y(n),iter, neps,
      *predict(ntest,neps)
       double precision x(n,p), weight(n), means(class,p),
-     *dist(max(n,p)),scratch(n+2*p*p+3*p),x0(p,*),covw(p,p)
+     *dist(max(n,p)),
+     *scratch(n+3*p+2*p*merge(p,1,fullw)),
+     *x0(p,*),covw(p,merge(p,1,fullw))
       double precision epsilon(neps), fit_eps,covmin, cvmax
-      logical fullw,singul,cv,scalar
+      integer matrix_size
+      matrix_size=size(covw)
       test=0d0
       cvmax=sqrt(huge(1d0)/2d0)
       do23000 i=1,ntest
@@ -27,8 +31,8 @@ C A single pass shares a neighborhood. Later passes depend on epsilon.
       if(iter.eq.1) fit_eps=0d0
       call nndist(n,p,class,kmetric,x,x0(1,itest),icv,y,iter,
      * fullw,scalar,fit_eps,which,dist,covw,covmin,means,
-     * weight,scratch,scratch(p+1),scratch(p*p+p+1),
-     * scratch(2*p*p+p+1))
+     * weight,scratch,scratch(p+1),
+     * scratch(matrix_size+p+1),scratch(2*matrix_size+p+1))
       endif
       if(iter.eq.1)then
       scratch(1:n)=sqrt(weight+epsilon(ieps)*dist(1:n))

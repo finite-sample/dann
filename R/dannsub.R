@@ -91,32 +91,9 @@ dannsub <- function(
   }
   storage.mode(x) <- "double"
 
-  # Only the native projection needs consecutive class indices. Its distance
-  # buffer also holds p temporary column means in withmean.f.
-  between <- .Fortran(
-    "dannsub",
-    as.integer(n),
-    as.integer(p),
-    x,
-    as.integer(factor(y)),
-    as.integer(n_classes),
-    double(p),
-    as.integer(km),
-    as.integer(iter.sub),
-    fullw,
-    scalar,
-    epsilon = as.double(epsilon[1]),
-    which = integer(n),
-    dist = double(max(n, p)),
-    covw = matrix(double(p^2), p, p),
-    covmin = as.double(1e-04),
-    means = matrix(double(n_classes * p), n_classes, p),
-    weight = double(n),
-    between = matrix(double(p^2), p, p),
-    double(n + 2 * p^2 + 3 * p),
-    PACKAGE = "dann"
-  )$between
-
+  between <- average_between_scatter(
+    x, as.integer(factor(y)), n_classes, km, epsilon[1], fullw, iter.sub, FALSE
+  )
   projection <- eigen(between)
   x <- x %*% projection$vectors
   if (!cv) {

@@ -1,14 +1,17 @@
 C Output from Public domain Ratfor, version 1.01
       subroutine dannsub(n,p,x,y,class, x0,kmetric,iter,fullw,scalar, ep
-     *silon,which,dist,covw,covmin,means,weight,covb,scratch)
+     *silon,which,dist,covw,covmin,means,weight,covb,scratch,cv)
       implicit double precision (a-h,o-z)
+      logical fullw,singul,scalar
       integer n, p, class, kmetric, which(n), y(n),iter
       double precision x(n,p), weight(n), means(class,p),
-     *dist(max(n,p)),scratch(n+2*p*p+3*p), covw(p,p),x0(p),covb(p,p)
+     *dist(max(n,p)),
+     *scratch(n+3*p+2*p*merge(p,1,fullw)),
+     * covw(p,merge(p,1,fullw)),x0(p),covb(p,p)
       double precision epsilon, wmax,covmin
-      logical fullw,singul,scalar
-      scalar=.true.
-      fullw=.false.
+      integer matrix_size
+      logical cv
+      matrix_size=size(covw)
       icv=0
       do23000 j=1,p
       do23002 k=1,p
@@ -17,14 +20,15 @@ C Output from Public domain Ratfor, version 1.01
 23003 continue
 23000 continue
 23001 continue
-      do23004 i=1,n 
+      do23004 i=1,n
+      if(cv) icv=i
       do23006 j=1,p
       x0(j)=x(i,j)
 23006 continue
 23007 continue
       call nndist(n,p,class,kmetric,x,x0,icv,y,iter, fullw,scalar,epsilo
-     *n,which,dist,covw,covmin,means, weight,scratch,scratch(p+1),scratc
-     *h(p*p+p+1), scratch(2*p*p+p+1))
+     *n,which,dist,covw,covmin,means, weight,scratch,scratch(p+1),
+     * scratch(matrix_size+p+1),scratch(2*matrix_size+p+1))
       do23008 j=1,p
       do23010 k=1,p
       tot=0d0

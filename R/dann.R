@@ -170,12 +170,12 @@ dann <- function(
     n_epsilon,
     integer(n),
     double(max(n, p)),
-    matrix(double(p^2), nrow = p, ncol = p),
+    double(metric_workspace_size(p, fullw)),
     as.double(covmin),
     matrix(double(n_classes * p), nrow = n_classes, ncol = p),
     double(n),
     as.single(runif(n_queries)),
-    double(n + 2 * p^2 + 3 * p),
+    allocate_metric_scratch(n, p, fullw),
     PACKAGE = "dann"
   )
 

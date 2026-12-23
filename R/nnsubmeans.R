@@ -14,7 +14,7 @@ nnsubmeans <- function(
   if (is.null(k)) {
     k <- min(20L, nrow(x) - cv)
   }
-  local_between <- between_estimator(x, y, k, epsilon, fullw, iter, cv)
+  local_between <- make_local_scatter_estimator(x, y, k, epsilon, fullw, iter, cv)
   endpoints <- matrix(0, nrow(x), 2L * ncol(x))
   for (i in seq_len(nrow(x))) {
     directions <- eigen(local_between(i), symmetric = TRUE)
@@ -29,4 +29,17 @@ nnsubmeans <- function(
     )
   }
   endpoints
+}
+
+make_local_scatter_estimator <- function(x, y, k, epsilon, fullw, iter, cv) {
+  assertFlag(cv)
+  inputs <- distance_inputs(x, y, NULL, 0L, epsilon, fullw, !fullw, iter)
+  # All queries share the same training matrix and class coding.
+  function(i) {
+    query <- inputs
+    query$query <- inputs$x[i, , drop = FALSE]
+    index <- if (cv) i else 0L
+    distances <- fixed_distances(query, k, epsilon, fullw, !fullw, iter, index)
+    crossprod(distances$means)
+  }
 }
