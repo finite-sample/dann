@@ -9,9 +9,9 @@ dann_direction_endpoints <- function(
   iterations = 1,
   leave_one_out = FALSE
 ) {
-  checkmate::assertChoice(covariance, c("scalar", "full"))
+  assert_choice(covariance, c("scalar", "full"))
   x <- training_matrix(x)
-  assertFlag(leave_one_out)
+  assert_flag(leave_one_out)
   if (is.null(metric_neighbors)) {
     metric_neighbors <- min(20L, nrow(x) - leave_one_out)
   }
@@ -49,7 +49,7 @@ make_local_scatter_estimator <- function(
   iterations,
   leave_one_out
 ) {
-  assertFlag(leave_one_out)
+  assert_flag(leave_one_out)
   fullw <- covariance == "full"
   inputs <- distance_inputs(x, y, NULL, 0L, epsilon, covariance, iterations)
   # All queries share the same training matrix and class coding.

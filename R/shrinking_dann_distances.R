@@ -32,11 +32,11 @@ shrinking_dann_distances <- function(
   if (is.null(stop_neighbors)) {
     stop_neighbors <- min(5L, metric_neighbors - 1L)
   }
-  assertCount(stop_neighbors)
+  assert_count(stop_neighbors, tol = 0)
   if (stop_neighbors >= metric_neighbors) {
     stop("stop_neighbors must be smaller than metric_neighbors")
   }
-  assertNumber(rate, lower = 0, upper = 1)
+  assert_number(rate, lower = 0, upper = 1)
   if (rate == 0) {
     stop("rate must be positive")
   }

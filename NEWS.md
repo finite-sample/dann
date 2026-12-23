@@ -1,5 +1,7 @@
 # dann (development version)
 
+* Neighbor counts, dimensions, folds and iteration counts must be exact integers.
+
 ## Breaking API changes
 
 Fit with `dann(x, y)` or `knn(x, y)`, then call `predict(fit, newdata)`.

@@ -1,5 +1,5 @@
 new_neighbor_fit <- function(type, x, y, k, ...) {
-  assertCount(k, positive = TRUE)
+  k <- assert_count(k, positive = TRUE, tol = 0, coerce = TRUE)
   if (k > nrow(x)) {
     stop("k cannot exceed number of training observations")
   }
@@ -11,7 +11,7 @@ new_neighbor_fit <- function(type, x, y, k, ...) {
       x = x,
       labels = labels,
       codes = match(y, labels),
-      k = as.integer(k),
+      k = k,
       ...
     ),
     class = c(type, "neighbor_fit")

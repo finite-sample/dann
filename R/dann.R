@@ -36,8 +36,8 @@ dann <- function(
   variance_floor = 1e-04
 ) {
   x <- training_matrix(x)
-  assertIntegerish(y, len = nrow(x), any.missing = FALSE)
-  assertNumeric(
+  assert_integerish(y, tol = 0, len = nrow(x), any.missing = FALSE)
+  assert_numeric(
     epsilon,
     lower = 0,
     finite = TRUE,
@@ -45,8 +45,8 @@ dann <- function(
     any.missing = FALSE
   )
   validate_covariance(covariance)
-  assertCount(iterations, positive = TRUE)
-  assertNumber(variance_floor, lower = 0, finite = TRUE)
+  assert_count(iterations, positive = TRUE, tol = 0)
+  assert_number(variance_floor, lower = 0, finite = TRUE)
   if (variance_floor == 0) {
     stop("variance_floor must be positive")
   }

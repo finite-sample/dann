@@ -37,8 +37,8 @@ cv_dann_subspace <- function(
 ) {
   x <- training_matrix(x)
   n <- nrow(x)
-  assertIntegerish(y, len = n, any.missing = FALSE)
-  assertNumber(epsilon, lower = 0, finite = TRUE)
+  assert_integerish(y, tol = 0, len = n, any.missing = FALSE)
+  assert_number(epsilon, lower = 0, finite = TRUE)
   fold_id <- assessment_folds(y, folds)
   settings <- list(
     k = k,
@@ -91,13 +91,13 @@ cv_dann_subspace <- function(
 assessment_folds <- function(y, folds) {
   n <- length(y)
   if (length(folds) == 1L) {
-    assertIntegerish(folds, lower = 2, upper = n, any.missing = FALSE)
+    assert_integerish(folds, tol = 0, lower = 2, upper = n, any.missing = FALSE)
     # One continuous cycle keeps folds balanced even with singleton classes.
     ids <- integer(n)
     ids[order(y, runif(n))] <- rep_len(seq_len(folds), n)
     return(ids)
   }
-  assertIntegerish(folds, len = n, any.missing = FALSE)
+  assert_integerish(folds, tol = 0, len = n, any.missing = FALSE)
   if (length(unique(folds)) < 2L) {
     stop("Supply at least two distinct folds")
   }

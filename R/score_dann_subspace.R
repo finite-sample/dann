@@ -37,33 +37,34 @@ score_dann_subspace <- function(
   newdata,
   new_labels
 ) {
-  checkmate::assertChoice(method, c("knn", "dann"))
+  assert_choice(method, c("knn", "dann"))
   x <- training_matrix(x)
   n <- nrow(x)
   p <- ncol(x)
-  assertIntegerish(y, len = n, any.missing = FALSE)
+  assert_integerish(y, tol = 0, len = n, any.missing = FALSE)
   n_classes <- length(unique(y))
   if (n_classes < 2L) {
     stop("y must have at least 2 classes")
   }
-  assertCount(k, positive = TRUE)
-  assertCount(projection_iterations, positive = TRUE)
-  assertCount(iterations, positive = TRUE)
-  assertIntegerish(
+  assert_count(k, positive = TRUE, tol = 0)
+  assert_count(projection_iterations, positive = TRUE, tol = 0)
+  assert_count(iterations, positive = TRUE, tol = 0)
+  assert_integerish(
     dimensions,
+    tol = 0,
     lower = 1,
     upper = p,
     min.len = 1,
     any.missing = FALSE
   )
-  assertNumeric(
+  assert_numeric(
     epsilon,
     lower = 0,
     finite = TRUE,
     min.len = 1,
     any.missing = FALSE
   )
-  assertFlag(standardize)
+  assert_flag(standardize)
   if (method == "knn" && iterations != 1) {
     stop("iterations requires method = 'dann'")
   }
@@ -81,7 +82,7 @@ score_dann_subspace <- function(
   }
   if (!leave_one_out) {
     newdata <- query_matrix(newdata, p, colnames(x))
-    assertIntegerish(new_labels, len = nrow(newdata), any.missing = FALSE)
+    assert_integerish(new_labels, tol = 0, len = nrow(newdata), any.missing = FALSE)
   }
   if (standardize) {
     centers <- apply(x, 2, mean)

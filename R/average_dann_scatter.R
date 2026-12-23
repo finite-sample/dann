@@ -30,10 +30,10 @@ average_dann_scatter <- function(
   iterations = 1,
   leave_one_out = FALSE
 ) {
-  checkmate::assertChoice(covariance, c("scalar", "full"))
+  assert_choice(covariance, c("scalar", "full"))
   fullw <- covariance == "full"
   x <- training_matrix(x)
-  assertFlag(leave_one_out)
+  assert_flag(leave_one_out)
   inputs <- distance_inputs(x, y, NULL, 0L, epsilon, covariance, iterations)
   metric_neighbors <- validate_distance_neighbors(
     metric_neighbors,

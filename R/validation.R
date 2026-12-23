@@ -1,5 +1,5 @@
 validate_covariance <- function(covariance) {
-  checkmate::assertChoice(covariance, c("diagonal", "scalar", "full"))
+  assert_choice(covariance, c("diagonal", "scalar", "full"))
 }
 
 epsilon_labels <- function(epsilon) {
@@ -12,7 +12,7 @@ epsilon_labels <- function(epsilon) {
 
 training_matrix <- function(x) {
   x <- as.matrix(x)
-  assertMatrix(
+  assert_matrix(
     x,
     mode = "numeric",
     any.missing = FALSE,
@@ -24,7 +24,7 @@ training_matrix <- function(x) {
 
 query_matrix <- function(x, p, predictor_names) {
   x <- as.matrix(x)
-  assertMatrix(
+  assert_matrix(
     x,
     mode = "numeric",
     any.missing = FALSE,
@@ -46,7 +46,7 @@ metric_size <- function(metric_neighbors, n, leave_one_out = FALSE) {
   if (is.null(metric_neighbors)) {
     return(min(available, max(50L, round(0.2 * n))))
   }
-  assertCount(metric_neighbors, positive = TRUE)
+  assert_count(metric_neighbors, positive = TRUE, tol = 0)
   if (metric_neighbors > available) {
     stop("metric_neighbors cannot exceed number of available observations")
   }

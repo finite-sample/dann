@@ -46,18 +46,18 @@ fit_dann_subspace <- function(
   x <- training_matrix(x)
   n <- nrow(x)
   p <- ncol(x)
-  assertIntegerish(y, len = n, any.missing = FALSE)
+  assert_integerish(y, tol = 0, len = n, any.missing = FALSE)
   if (length(unique(y)) < 2) {
     stop("y must have at least 2 classes")
   }
   metric_neighbors <- metric_size(metric_neighbors, n, leave_one_out = TRUE)
-  assertCount(k, positive = TRUE)
+  assert_count(k, positive = TRUE, tol = 0)
   if (k >= n) {
     stop("Selection requires k < n")
   }
-  assertCount(extra_dimensions)
-  assertFlag(trace)
-  assertNumeric(
+  assert_count(extra_dimensions, tol = 0)
+  assert_flag(trace)
+  assert_numeric(
     epsilon,
     lower = 0,
     finite = TRUE,

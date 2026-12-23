@@ -104,3 +104,15 @@ test_that("named inputs must be aligned and scaling requires positive variation"
   expect_error(predict(knn(x, iris$Species), x[, 4:1]), "order")
   expect_error(standardize_predictors(cbind(x, 1), cbind(x, 1)), "nonconstant")
 })
+
+test_that("a near integer cannot silently change the neighborhood or folds", {
+  x <- matrix(1:5)
+  y <- c(1, 2, 2, 1, 2)
+  for (k in c(3 - 1e-9, 3 + 1e-9)) {
+    expect_error(knn(x, y, k = k), "'k'")
+    expect_error(assessment_folds(y, k), "folds")
+  }
+  fit <- knn(x, y, k = 3)
+  expect_identical(fit$k, 3L)
+  expect_equal(as.numeric(predict(fit, matrix(0))), 2)
+})

@@ -13,7 +13,7 @@
 knn <- function(x, y, k = 5) {
   x <- as.matrix(x)
 
-  assertMatrix(
+  assert_matrix(
     x,
     mode = "numeric",
     any.missing = FALSE,
@@ -21,9 +21,9 @@ knn <- function(x, y, k = 5) {
     min.cols = 1
   )
   if (is.factor(y) || is.character(y)) {
-    assertVector(y, len = nrow(x), any.missing = FALSE)
+    assert_vector(y, len = nrow(x), any.missing = FALSE)
   } else {
-    assertIntegerish(y, len = nrow(x), any.missing = FALSE)
+    assert_integerish(y, tol = 0, len = nrow(x), any.missing = FALSE)
   }
   new_neighbor_fit("knn_fit", x, y, k)
 }

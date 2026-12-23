@@ -20,18 +20,18 @@ distance_inputs <- function(
   x <- training_matrix(x)
   n <- nrow(x)
   p <- ncol(x)
-  assertIntegerish(y, len = n, any.missing = FALSE)
+  assert_integerish(y, tol = 0, len = n, any.missing = FALSE)
   labels <- sort(unique(y))
   if (length(labels) < 2L) {
     stop("y must have at least 2 classes")
   }
-  assertCount(exclude_row)
+  assert_count(exclude_row, tol = 0)
   if (exclude_row > n) {
     stop("exclude_row must be zero or a training row index")
   }
-  assertNumber(epsilon, lower = 0, finite = TRUE)
+  assert_number(epsilon, lower = 0, finite = TRUE)
   validate_covariance(covariance)
-  assertCount(iterations, positive = TRUE)
+  assert_count(iterations, positive = TRUE, tol = 0)
   if (exclude_row > 0 && !is.null(newdata)) {
     stop("Specify either newdata or a positive exclude_row")
   }
@@ -184,7 +184,7 @@ validate_distance_neighbors <- function(metric_neighbors, n, exclude_row) {
   if (is.null(metric_neighbors)) {
     metric_neighbors <- n %/% 2L
   }
-  assertCount(metric_neighbors, positive = TRUE)
+  assert_count(metric_neighbors, positive = TRUE, tol = 0)
   if (metric_neighbors > n - (exclude_row > 0)) {
     stop("metric_neighbors exceeds the available rows")
   }
