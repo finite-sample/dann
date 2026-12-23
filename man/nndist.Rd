@@ -68,6 +68,8 @@ A list of native results. `dist` contains squared within-class
 \description{
 `nndist()` estimates a metric from a fixed neighborhood. `nndist2()`
 can shrink the neighborhood between iterations.
+When all selected neighbors have zero tricube weight, they receive
+equal weight for estimating the local metric.
 }
 \examples{
 x <- as.matrix(iris[, 1:4])

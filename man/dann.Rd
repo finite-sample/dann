@@ -40,7 +40,7 @@ Named columns must match. Defaults to one zero row.}
 
 \item{iter}{Number of metric iterations per classification.}
 
-\item{covmin}{Lower bound for local variances.}
+\item{covmin}{Strictly positive lower bound for local variances and eigenvalues.}
 
 \item{cv}{If TRUE, classify each training row with that row left out.}
 }
@@ -50,6 +50,8 @@ A matrix of predicted labels in the original coding, with one
 }
 \description{
 This R interface calls Trevor Hastie's original Fortran implementation.
+When all selected neighbors have zero tricube weight, they receive
+equal weight for estimating the local metric.
 }
 \examples{
 x <- as.matrix(iris[, 1:4])

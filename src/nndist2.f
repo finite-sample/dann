@@ -8,7 +8,7 @@ C Output from Public domain Ratfor, version 1.01
       double precision x(n,p), xnew(n,p),weight(n), means(class,p),dist(
      *n),x0(p),covw(p,p), values(p),vectors(p,p),scramat(p,p),scratch(*)
      *,rate,metric(p,p)
-      double precision epsilon, wmax ,cvmax,rem(3)
+      double precision epsilon, cvmax,rem(3)
       integer niter,k
       logical fullsc(2),fullw,singul,scalar
       double precision covmin
@@ -60,19 +60,7 @@ C After sorting, which maps positions back to original rows.
       where(which(1:kold).eq.cv) weight(1:kold)=cvmax
       endif
       call sortdi(weight,n,which,1,kold)
-      wmax=weight(knew)
-      if(wmax .le. 0d0)then
-      do23021 i=1,knew
-      weight(i)=1d0
-23021 continue
-23022 continue
-      else
-      do23023 i=1,knew
-      dd=sqrt(weight(i)/wmax)
-      weight(i)=(1d0-dd**3)**3
-23023 continue
-23024 continue
-      endif
+      call tricube_weights(weight,knew)
       do23025 i=1,kold
       do23027 j=1,p
       xx=0d0

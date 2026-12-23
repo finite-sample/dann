@@ -58,6 +58,8 @@ metric_size <- function(kmetric, n, leave_one_out = FALSE) {
 #' Classify observations using discriminant adaptive nearest neighbors
 #'
 #' This R interface calls Trevor Hastie's original Fortran implementation.
+#' When all selected neighbors have zero tricube weight, they receive
+#' equal weight for estimating the local metric.
 #'
 #' @param x Numeric training matrix or data frame.
 #' @param testx Numeric matrix or data frame in training column order.
@@ -71,7 +73,7 @@ metric_size <- function(kmetric, n, leave_one_out = FALSE) {
 #' @param fullw Use a full within-class covariance matrix.
 #' @param scalar Use a scalar within-class covariance. Requires fullw = FALSE.
 #' @param iter Number of metric iterations per classification.
-#' @param covmin Lower bound for local variances.
+#' @param covmin Strictly positive lower bound for local variances and eigenvalues.
 #' @param cv If TRUE, classify each training row with that row left out.
 #' @return A matrix of predicted labels in the original coding, with one
 #'   column per epsilon and one row per query.
@@ -106,6 +108,7 @@ dann <- function(
   check_covariance(fullw, scalar)
   assertCount(iter, positive = TRUE)
   assertNumber(covmin, lower = 0, finite = TRUE)
+  if (covmin == 0) stop("covmin must be positive")
   assertFlag(cv)
 
   n <- nrow(x)

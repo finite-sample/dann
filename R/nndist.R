@@ -46,6 +46,8 @@ distance_inputs <- function(x, y, x0, cv, epsilon, fullw, scalar, iter) {
 #'
 #' `nndist()` estimates a metric from a fixed neighborhood. `nndist2()`
 #' can shrink the neighborhood between iterations.
+#' When all selected neighbors have zero tricube weight, they receive
+#' equal weight for estimating the local metric.
 #' @param x Numeric training matrix or data frame.
 #' @param y Integer class labels, one per training row.
 #' @param x0 Numeric vector or one-row matrix in predictor order. Defaults to

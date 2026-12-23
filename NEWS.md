@@ -1,5 +1,10 @@
 # dann (development version)
 
+* Use equal weights when every selected neighbor is at the cutoff. This
+  prevents undefined distances from changing the predicted class.
+* `dann()` rejects `covmin = 0` to prevent division by zero when a
+  predictor has no local variation.
+
 * Diagonal and scalar classifiers use one variance per predictor. The
   classifier now reserves square work arrays only for full covariance.
 * `nnsubspace()` and `dannsub()` share one native loop that accumulates

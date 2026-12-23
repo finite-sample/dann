@@ -70,3 +70,16 @@ test_that("knncv rejects k > n", {
   x <- matrix(1:4, 2, 2)
   expect_error(knncv(x, c(1L, 2L), k = 10), "exceed")
 })
+
+test_that("constant predictors need a positive variance floor", {
+  x <- cbind(c(100, 1, 2, 3), 0)
+  query <- matrix(c(1.1, 0), 1)
+  y <- c(1, 2, 2, 1)
+  for (full in c(FALSE, TRUE)) {
+    predict_at_floor <- function(floor) {
+      dann(x, query, y, k = 1, covmin = floor, fullw = full)
+    }
+    expect_error(predict_at_floor(0), "covmin must be positive")
+    expect_equal(as.vector(predict_at_floor(1e-4)), 2)
+  }
+})

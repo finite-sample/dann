@@ -9,7 +9,7 @@ C Output from Public domain Ratfor, version 1.01
      *ovw(p,merge(p,1,fullw)),values(p),scratch(n+2*p)
       double precision vectors(p,merge(p,1,fullw)),
      *scramat(p,merge(p,1,fullw))
-      double precision epsilon, wmax ,cvmax
+      double precision epsilon, cvmax
       integer niter,k
       double precision covmin
       cvmax=huge(1d0)
@@ -36,19 +36,7 @@ C Output from Public domain Ratfor, version 1.01
 C Recomputed distances reset the held-out row to zero each pass.
       if(cv.gt.0) weight(cv)=cvmax
       call sortdi(weight,n,which,1,n)
-      wmax=weight(kmetric)
-      if(wmax .le. 0d0)then
-      do23016 i=1,kmetric
-      weight(i)=1d0
-23016 continue
-23017 continue
-      else
-      do23018 i=1,kmetric
-      dd=sqrt(weight(i)/wmax)
-      weight(i)=(1d0-dd**3)**3
-23018 continue
-23019 continue
-      endif
+      call tricube_weights(weight,kmetric)
       call withmean(n,p,class,x,y,kmetric,weight,which,covw,fullw,scalar
      *,singul, means,scratch,dist)
       if(scalar)then
@@ -139,4 +127,22 @@ C Class projections have class rows. The eigenvector array has p.
       endif
 23011 continue
       return
+      end
+
+      subroutine tricube_weights(distance,k)
+      implicit none
+      integer k,i
+      double precision distance(k),radius_squared,ratio
+C Sorted squared distances are replaced by local fitting weights.
+      radius_squared=distance(k)
+      if(radius_squared.gt.0d0)then
+         do i=1,k
+            ratio=sqrt(distance(i)/radius_squared)
+            distance(i)=(1d0-ratio**3)**3
+         end do
+C The nearest point has the largest weight. If it is zero,
+C every selected point lies at the cutoff, including when k=1.
+         if(distance(1).gt.0d0)return
+      endif
+      distance=1d0
       end
